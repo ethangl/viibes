@@ -3,7 +3,7 @@ import type { CanonicalTrack } from "@/features/catalog/types";
 
 export type { CanonicalTrack };
 
-export type PlaybackProviderId = "spotify" | "apple";
+export type PlaybackProviderId = "spotify" | "apple" | "youtube";
 
 /** Normalized view of a provider's local player. */
 export interface PlaybackSnapshot {

@@ -7,6 +7,8 @@ describe("chooseResolution", () => {
     isrc: "USRC17607839",
     trackId: "spotify-track-1",
     sourceProvider: "spotify" as const,
+    trackName: "Track One",
+    trackArtists: ["Artist One"],
     hints: {},
   };
 
@@ -49,6 +51,30 @@ describe("chooseResolution", () => {
     expect(
       chooseResolution("apple", { ...base, sourceProvider: null }),
     ).toEqual({ kind: "needsAppleFetch", isrc: "USRC17607839" });
+  });
+
+  it("requests a YouTube search using ISRC and track metadata", () => {
+    expect(chooseResolution("youtube", base)).toEqual({
+      kind: "needsYouTubeFetch",
+      isrc: "USRC17607839",
+      trackName: "Track One",
+      trackArtists: ["Artist One"],
+    });
+  });
+
+  it("reports YouTube unavailable when there is no ISRC to search", () => {
+    expect(chooseResolution("youtube", { ...base, isrc: null })).toEqual({
+      kind: "unavailable",
+    });
+  });
+
+  it("returns a cached YouTube video id without searching again", () => {
+    expect(
+      chooseResolution("youtube", {
+        ...base,
+        hints: { youtube: "video-9" },
+      }),
+    ).toEqual({ kind: "cached", providerTrackId: "video-9" });
   });
 
   it("reports Apple unavailable when there is no ISRC to look up", () => {

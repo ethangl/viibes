@@ -20,11 +20,14 @@ import {
   type PlaybackProviderId,
   type ProviderHints,
 } from "./playback/resolution";
+import { lookupYouTubeVideo } from "./youtube/resolver";
 
 interface ResolutionInputsWire {
   isrc: string | null;
   trackId: string;
   sourceProvider: "spotify" | "apple" | "deezer" | null;
+  trackName: string;
+  trackArtists: string[];
   providerHints: ProviderHints;
 }
 
@@ -79,6 +82,8 @@ const queueItemResolutionInputs = FunctionImpl.make(
         isrc: item.value.isrc ?? null,
         trackId: item.value.trackId,
         sourceProvider: item.value.sourceProvider ?? null,
+        trackName: item.value.trackName,
+        trackArtists: item.value.trackArtists,
         providerHints: item.value.providerHints ?? {},
       };
     }).pipe(Effect.orDie),
@@ -101,6 +106,7 @@ const cacheProviderHint = FunctionImpl.make(
       if (prev?.spotify !== undefined) nextHints.spotify = prev.spotify;
       if (prev?.apple !== undefined) nextHints.apple = prev.apple;
       if (prev?.deezer !== undefined) nextHints.deezer = prev.deezer;
+      if (prev?.youtube !== undefined) nextHints.youtube = prev.youtube;
       nextHints[provider] = providerTrackId;
       yield* writer
         .table("roomQueueItems")
@@ -127,6 +133,8 @@ const resolveTrack = FunctionImpl.make(
         isrc: inputs.isrc,
         trackId: inputs.trackId,
         sourceProvider: inputs.sourceProvider,
+        trackName: inputs.trackName,
+        trackArtists: inputs.trackArtists,
         hints: inputs.providerHints,
       });
 
@@ -166,6 +174,22 @@ const resolveTrack = FunctionImpl.make(
             }),
           );
           return songId;
+        }
+        case "needsYouTubeFetch": {
+          const { cacheable, videoId } = yield* lookupYouTubeVideo({
+            isrc: decision.isrc,
+            trackName: decision.trackName,
+            trackArtists: decision.trackArtists,
+          });
+          if (!cacheable) return null;
+          yield* Effect.tryPromise(() =>
+            ctx.runMutation(cacheRef, {
+              queueItemId,
+              provider: "youtube",
+              providerTrackId: videoId,
+            }),
+          );
+          return videoId;
         }
       }
     }).pipe(Effect.orDie),

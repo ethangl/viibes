@@ -86,6 +86,9 @@ creating rooms and claiming a username.
 
 ## Setup still owed (on the Apple/Google/email side)
 
+- **YouTube Data API v3 key** → set `YOUTUBE_DATA_API_KEY` in the Convex env.
+  The resolver skips lookup without it and does not cache that unconfigured
+  result as a permanent miss.
 - **Google OAuth client** → set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in
   Convex env. Until both are set, Google sign-in is simply not registered (the
   config skips it gracefully).

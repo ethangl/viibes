@@ -5,13 +5,14 @@
  * how to produce the requested provider's track id.
  */
 
-export type PlaybackProviderId = "spotify" | "apple";
-export type TrackSourceProvider = PlaybackProviderId | "deezer";
+export type PlaybackProviderId = "spotify" | "apple" | "youtube";
+export type TrackSourceProvider = "spotify" | "apple" | "deezer";
 
 export interface ProviderHints {
   apple?: string | null;
   deezer?: string | null;
   spotify?: string | null;
+  youtube?: string | null;
 }
 
 export interface ResolutionInputs {
@@ -21,6 +22,9 @@ export interface ResolutionInputs {
   trackId: string;
   /** Catalog that supplied trackId; null on legacy queue documents. */
   sourceProvider: TrackSourceProvider | null;
+  /** Human-readable metadata used to disambiguate YouTube ISRC searches. */
+  trackName: string;
+  trackArtists: readonly string[];
   /** Previously cached per-provider results. */
   hints: ProviderHints;
 }
@@ -32,6 +36,13 @@ export type Resolution =
   | { kind: "resolved"; providerTrackId: string }
   /** Apple id must be fetched from the catalog by ISRC, then cached. */
   | { kind: "needsAppleFetch"; isrc: string }
+  /** YouTube video id must be searched by ISRC + metadata, then cached. */
+  | {
+      kind: "needsYouTubeFetch";
+      isrc: string;
+      trackName: string;
+      trackArtists: readonly string[];
+    }
   /** Cannot resolve (no ISRC to look up). Persist a negative hint. */
   | { kind: "unavailable" };
 
@@ -52,6 +63,15 @@ export function chooseResolution(
 
   if (provider === "apple" && inputs.isrc) {
     return { kind: "needsAppleFetch", isrc: inputs.isrc };
+  }
+
+  if (provider === "youtube" && inputs.isrc) {
+    return {
+      kind: "needsYouTubeFetch",
+      isrc: inputs.isrc,
+      trackName: inputs.trackName,
+      trackArtists: inputs.trackArtists,
+    };
   }
 
   return { kind: "unavailable" };

@@ -26,6 +26,7 @@ export const RoomQueueItems = Table.make(
         apple: Schema.optional(Schema.NullOr(Schema.String)),
         deezer: Schema.optional(Schema.NullOr(Schema.String)),
         spotify: Schema.optional(Schema.NullOr(Schema.String)),
+        youtube: Schema.optional(Schema.NullOr(Schema.String)),
       }),
     ),
     trackName: Schema.String,

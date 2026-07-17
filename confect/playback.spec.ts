@@ -6,13 +6,14 @@ import { TrackSourceProvider } from "./schemas";
 
 const QueueItemId = GenericId.GenericId("roomQueueItems");
 
-/** The two providers we can resolve a canonical track into today. */
-export const PlaybackProvider = Schema.Literal("spotify", "apple");
+/** Providers we can resolve a canonical track into today. */
+export const PlaybackProvider = Schema.Literal("spotify", "apple", "youtube");
 
 const ProviderHints = Schema.Struct({
   apple: Schema.optional(Schema.NullOr(Schema.String)),
   deezer: Schema.optional(Schema.NullOr(Schema.String)),
   spotify: Schema.optional(Schema.NullOr(Schema.String)),
+  youtube: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 /** Inputs the resolver needs from a queue item (internal read). */
@@ -20,6 +21,8 @@ const QueueItemResolutionInputs = Schema.Struct({
   isrc: Schema.NullOr(Schema.String),
   trackId: Schema.String,
   sourceProvider: Schema.NullOr(TrackSourceProvider),
+  trackName: Schema.String,
+  trackArtists: Schema.Array(Schema.String),
   providerHints: ProviderHints,
 });
 
