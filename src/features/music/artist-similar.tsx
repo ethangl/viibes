@@ -22,7 +22,7 @@ export function ArtistSimilar({
 }: {
   similarArtists: LastFmSimilarArtist[];
 }) {
-  const search = useAction(api.playback.searchCatalog);
+  const search = useAction(api.playback.searchAppleArtists);
   const navigate = useNavigate();
   const [resolvingName, setResolvingName] = useState<string | null>(null);
 
@@ -34,7 +34,7 @@ export function ArtistSimilar({
     if (resolvingName) return;
     setResolvingName(name);
     try {
-      const { artists } = await search({ query: name });
+      const artists = await search({ query: name });
       const match = artists[0];
       if (match) {
         navigate(`/artist/${match.id}`);

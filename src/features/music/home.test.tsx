@@ -12,6 +12,7 @@ const playlists = [
 const recentTracks: Track[] = [
   {
     id: "100",
+    sourceProvider: "apple",
     name: "Get Lucky",
     artist: "Daft Punk",
     albumName: "Random Access Memories",
@@ -29,7 +30,9 @@ vi.mock("./library-client", () => ({
 }));
 
 vi.mock("@/features/rooms", () => ({
-  useOptionalRooms: () => ({ playbackConnection: { status: "authorized" } }),
+  useOptionalRooms: () => ({
+    playbackConnection: { providerId: "apple", status: "authorized" },
+  }),
 }));
 
 // The sidebar shell needs a SidebarStateContext provider it can't get in a unit

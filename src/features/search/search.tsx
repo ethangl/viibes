@@ -15,8 +15,18 @@ import { SearchArtists } from "./search-artists";
 import { SearchTracks } from "./search-tracks";
 
 export function Search() {
-  const { error, loading, open, query, results, setOpen, setQuery } =
-    useSearch();
+  const {
+    error,
+    hasMore,
+    loadMore,
+    loading,
+    loadingMore,
+    open,
+    query,
+    results,
+    setOpen,
+    setQuery,
+  } = useSearch();
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -39,14 +49,14 @@ export function Search() {
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Search Apple Music for songs..."
+          placeholder="Search Deezer for songs..."
         />
         <CommandList className="max-h-[60vh]">
           {loading && (
             <CommandGroup>
               <CommandItem disabled>
                 <Spinner />
-                Searching Apple Music...
+                Searching Deezer...
               </CommandItem>
             </CommandGroup>
           )}
@@ -57,11 +67,24 @@ export function Search() {
             </CommandGroup>
           )}
 
-          {!loading && !error && hasResults && (
+          {!loading && hasResults && (
             <>
               {results.tracks.length > 0 && <SearchTracks />}
               {results.artists.length > 0 && <SearchArtists />}
             </>
+          )}
+
+          {!loading && hasResults && hasMore && (
+            <CommandGroup>
+              <CommandItem
+                disabled={loadingMore}
+                onSelect={loadMore}
+                value="search-load-more"
+              >
+                {loadingMore && <Spinner />}
+                {loadingMore ? "Loading more..." : "Load more"}
+              </CommandItem>
+            </CommandGroup>
           )}
 
           {!loading && !error && !hasResults && trimmedQuery.length > 0 && (

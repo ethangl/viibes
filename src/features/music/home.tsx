@@ -16,7 +16,9 @@ import { useRecentlyPlayed } from "./use-recently-played";
 export function Home() {
   const rooms = useOptionalRooms();
   const connection = rooms?.playbackConnection ?? null;
-  const authorized = connection?.status === "authorized";
+  const appleConnection =
+    connection?.providerId === "apple" ? connection : null;
+  const authorized = appleConnection?.status === "authorized";
   const [connecting, setConnecting] = useState(false);
 
   const { data: playlists } = useLibraryPlaylists(authorized);
@@ -32,12 +34,14 @@ export function Home() {
             <p className="text-sm text-muted-foreground">
               Connect Apple Music to see your library.
             </p>
-            {connection ? (
+            {appleConnection ? (
               <Button
                 disabled={connecting}
                 onClick={() => {
                   setConnecting(true);
-                  void connection.connect().finally(() => setConnecting(false));
+                  void appleConnection
+                    .connect()
+                    .finally(() => setConnecting(false));
                 }}
               >
                 Connect Apple Music

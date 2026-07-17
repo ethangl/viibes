@@ -1,7 +1,7 @@
 import { FunctionSpec, GenericId, GroupSpec } from "@confect/core";
 import { Schema } from "effect";
 
-import { RoomVisibility } from "./schemas";
+import { RoomVisibility, TrackSourceProvider } from "./schemas";
 import {
   Conflict,
   Forbidden,
@@ -36,6 +36,8 @@ const QueueItemId = GenericId.GenericId("roomQueueItems");
 
 const QueuedTrackInput = Schema.Struct({
   trackId: Schema.String,
+  // Optional during the widening deploy so older clients remain accepted.
+  sourceProvider: Schema.optional(TrackSourceProvider),
   isrc: Schema.optional(Schema.String),
   trackName: Schema.String,
   trackArtists: mutArray(Schema.String),
@@ -132,6 +134,7 @@ export const rooms = GroupSpec.make("rooms")
       args: Schema.Struct({
         roomId: RoomId,
         trackId: Schema.String,
+        sourceProvider: Schema.optional(TrackSourceProvider),
         isrc: Schema.optional(Schema.String),
         trackName: Schema.String,
         trackArtists: mutArray(Schema.String),

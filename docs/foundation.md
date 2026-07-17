@@ -2,9 +2,10 @@
 
 ## Product
 
-Social, synchronized listening **rooms**. **Apple Music** is the playback
-provider. Anyone can join a room and listen; an **account** (opt-in) unlocks
-creating rooms and claiming a username.
+Social, synchronized listening **rooms**. **Deezer** supplies catalog search and
+**YouTube** supplies playback through a visible embedded player. Anyone can join
+a room and listen; an **account** (opt-in) unlocks creating rooms and claiming a
+username.
 
 ## Why this shape — the constraints that forced it
 
@@ -12,57 +13,50 @@ creating rooms and claiming a username.
   dev-mode, ~5-user cap as of the Feb 2026 API changes). Nothing real can depend
   on it. It survives only as a legacy playback adapter behind the provider
   interface — no identity, no fallback, no user relies on it.
-- **Apple plays music but isn't an identity provider.** MusicKit `authorize()`
-  grants *playback* (a Music User Token) and library/playlist access — but no
-  account, no stable user id, no email/name. So identity can't come from Apple
-  either.
+- **Apple Music is no longer the room playback dependency.** Its library code
+  remains temporarily while those browse surfaces migrate, but listeners do not
+  need an Apple subscription to hear rooms.
 - **Therefore identity is decoupled from the music service.** The music
-  connection (MusicKit) and the account (Google / email-password) are orthogonal.
+  provider and the account (Google / email-password) are orthogonal.
 
 ## Identity model
 
 - **Guest by default.** A silent anonymous Better Auth session is enough to join
-  a room, appear in presence, and listen. The one explicit flow a listener does
-  is **connect Apple Music** (the MusicKit consent) to hear audio.
+  a room, appear in presence, and listen. Browsers may require a playback gesture
+  before the visible YouTube player can start.
 - **Account, opt-in.** **Google OAuth** or **email/password** → durable
   identity, which unlocks a **claimed username**, **creating rooms**, following,
   persistence. The anonymous session upgrades in place (Better Auth anonymous →
   linked). Identity is *never* Apple and *never* Spotify, so the baseline
   listener only ever does one flow.
-- **Capability gates** (not a login wall): join + listen = any session + Apple
-  Music connected; create room / claim username = upgraded account.
+- **Capability gates** (not a login wall): join + listen = any session; create
+  room / claim username = upgraded account.
 
-### Three distinct tokens (don't conflate them)
+### Service credentials (don't conflate them)
 
 | Token | Scope | Where | Status |
 |---|---|---|---|
-| App developer token | App-level, catalog/ISRC resolution | Convex env `APPLE_MUSIC_DEVELOPER_TOKEN` | ✅ set |
-| MusicKit user token | Per-user, playback + playlists | Client (MusicKit, localStorage) | ✅ proven (probe) |
+| YouTube Data API key | App-level, ISRC/metadata video resolution | Convex env `YOUTUBE_DATA_API_KEY` | ✅ set |
+| Apple developer/user tokens | Legacy library surfaces only | Convex env + client MusicKit | Temporary |
 | Identity | Per-user account | Better Auth (Google / email-password) | 🔨 in progress |
 
 ## Playback model
 
-- Each listener plays on **their own** MusicKit instance; rooms stay in sync via
-  the server-timestamp master clock in `shared/rooms-state.ts` (provider-neutral,
-  unchanged since the start).
+- Each listener plays on their own visible **YouTube IFrame player**; rooms stay
+  in sync via the server-timestamp master clock in `shared/rooms-state.ts`.
 - A canonical track is keyed on **ISRC**; the provider's track id is resolved
   **server-side** (`playback.resolveTrack` + the `providerHints` cache on
-  `roomQueueItems`). In an all-Apple world this largely collapses to "the Apple
-  id is the track id"; the resolution layer remains for Spotify-origin tracks
-  during the transition and for any legacy adapter.
+  `roomQueueItems`). Deezer ids never cross into the YouTube namespace.
 - The `PlaybackProvider` interface (`src/features/playback`) isolates the player
-  from room sync; `AppleMusicProvider` (over MusicKit JS) is the real one.
+  from room sync; `YouTubePlaybackProvider` is the active implementation.
 
 ## What's built
 
-- **ISRC capture** from Spotify payloads → `roomQueueItems.isrc`.
-- **`PlaybackProvider` interface** + Spotify implementation (`src/features/playback`).
-- **Server resolution** (3-1): `playback.resolveTrack` + `providerHints` +
-  Apple catalog client (`confect/applemusic/catalog.ts`). Token generator at
-  `scripts/generate-apple-token.mjs`.
-- **MusicKit JS integration** (3-2): `src/features/apple-music/use-musickit.ts`
-  + `playback.appleDeveloperToken`; verified end-to-end with a subscriber (via a
-  since-removed `/dev/apple-music` probe), then wired into room playback (3-3).
+- **Deezer catalog search** with ISRC capture and explicit source-provider ids.
+- **Server-side YouTube resolution** through `playback.resolveTrack`, with
+  positive/negative `providerHints` caching on queue items.
+- **Visible YouTube IFrame playback** with room-offset sync, native controls,
+  autoplay recovery, and teardown when the listener leaves the room.
 - **Auth providers** (step 1, just landed): anonymous sessions + Google +
   email/password added to Better Auth (server `auth/betterAuth.ts`, client
   `src/lib/convex-auth-client.ts`). **Additive and inert** — existing Spotify
@@ -76,16 +70,15 @@ creating rooms and claiming a username.
    the Spotify-login gate so everyone's in; add capability checks
    (`canCreateRoom` / `canClaimUsername` = upgraded account); new sign-in /
    upgrade UI offering Google + email/password.
-3. **Apple playback** — `AppleMusicProvider` behind the interface; controller
-   resolves the current track via `resolveTrack` and plays the resolved id (fixes
-   the step-2 carry-forward); each listener on MusicKit; unavailable-track UX;
-   remove the dev probe.
+3. ✅ **Provider-independent playback** — Deezer search → ISRC/metadata YouTube
+   resolution → visible IFrame playback.
 4. **Account / username UX** — the upgrade flow + username claim.
 5. **Retire Spotify** — remove it as identity; decide whether to keep the
    playback adapter at all.
 
-## Setup still owed (on the Apple/Google/email side)
+## Setup still owed
 
+- ✅ `YOUTUBE_DATA_API_KEY` — set for server-side video resolution.
 - **Google OAuth client** → set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in
   Convex env. Until both are set, Google sign-in is simply not registered (the
   config skips it gracefully).
@@ -96,7 +89,8 @@ creating rooms and claiming a username.
 
 ## Open risks
 
-- **MusicKit on the Web is beta** — surface can change; we don't control it.
+- **YouTube embeds must remain visible.** The active room uses a sticky,
+  standard-controls iframe and does not support hidden/background audio.
 - **Better Auth + Convex schema:** adding the anonymous plugin (and
   email/password) may require the `@convex-dev/better-auth` component to pick up
   new user/account fields — **verify on the first `convex dev` run** after this

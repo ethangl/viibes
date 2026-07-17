@@ -28,3 +28,11 @@ export const RoomActivityKind = Schema.Literal(
   "user_left",
 );
 export type RoomActivityKind = typeof RoomActivityKind.Type;
+
+/** Provider that supplied the catalog track id stored with a queued track. */
+export const TrackSourceProvider = Schema.Literal(
+  "spotify",
+  "apple",
+  "deezer",
+);
+export type TrackSourceProvider = typeof TrackSourceProvider.Type;

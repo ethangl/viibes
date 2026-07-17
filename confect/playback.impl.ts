@@ -14,15 +14,20 @@ import {
   lookupAppleSongIdByIsrc,
   searchAppleCatalog,
 } from "./applemusic/catalog";
+import { searchDeezerCatalog } from "./deezer/catalog";
 import {
   chooseResolution,
   type PlaybackProviderId,
   type ProviderHints,
 } from "./playback/resolution";
+import { lookupYouTubeVideo } from "./youtube/resolver";
 
 interface ResolutionInputsWire {
   isrc: string | null;
   trackId: string;
+  sourceProvider: "spotify" | "apple" | "deezer" | null;
+  trackName: string;
+  trackArtists: string[];
   providerHints: ProviderHints;
 }
 
@@ -76,6 +81,9 @@ const queueItemResolutionInputs = FunctionImpl.make(
       return {
         isrc: item.value.isrc ?? null,
         trackId: item.value.trackId,
+        sourceProvider: item.value.sourceProvider ?? null,
+        trackName: item.value.trackName,
+        trackArtists: item.value.trackArtists,
         providerHints: item.value.providerHints ?? {},
       };
     }).pipe(Effect.orDie),
@@ -97,6 +105,8 @@ const cacheProviderHint = FunctionImpl.make(
       const nextHints: ProviderHints = {};
       if (prev?.spotify !== undefined) nextHints.spotify = prev.spotify;
       if (prev?.apple !== undefined) nextHints.apple = prev.apple;
+      if (prev?.deezer !== undefined) nextHints.deezer = prev.deezer;
+      if (prev?.youtube !== undefined) nextHints.youtube = prev.youtube;
       nextHints[provider] = providerTrackId;
       yield* writer
         .table("roomQueueItems")
@@ -122,6 +132,9 @@ const resolveTrack = FunctionImpl.make(
       const decision = chooseResolution(provider, {
         isrc: inputs.isrc,
         trackId: inputs.trackId,
+        sourceProvider: inputs.sourceProvider,
+        trackName: inputs.trackName,
+        trackArtists: inputs.trackArtists,
         hints: inputs.providerHints,
       });
 
@@ -162,6 +175,22 @@ const resolveTrack = FunctionImpl.make(
           );
           return songId;
         }
+        case "needsYouTubeFetch": {
+          const { cacheable, videoId } = yield* lookupYouTubeVideo({
+            isrc: decision.isrc,
+            trackName: decision.trackName,
+            trackArtists: decision.trackArtists,
+          });
+          if (!cacheable) return null;
+          yield* Effect.tryPromise(() =>
+            ctx.runMutation(cacheRef, {
+              queueItemId,
+              provider: "youtube",
+              providerTrackId: videoId,
+            }),
+          );
+          return videoId;
+        }
       }
     }).pipe(Effect.orDie),
 );
@@ -184,13 +213,28 @@ const searchCatalog = FunctionImpl.make(
   api,
   "playback",
   "searchCatalog",
+  ({ query, index }) =>
+    Effect.gen(function* () {
+      const ctx = yield* ActionCtx;
+      yield* Effect.tryPromise(() => requireIdentity(ctx));
+      const trimmed = query.trim();
+      if (!trimmed) return { tracks: [], artists: [], nextIndex: null };
+      return yield* searchDeezerCatalog({ query: trimmed, index: index ?? 0 });
+    }).pipe(Effect.orDie),
+);
+
+const searchAppleArtists = FunctionImpl.make(
+  api,
+  "playback",
+  "searchAppleArtists",
   ({ query }) =>
     Effect.gen(function* () {
       const ctx = yield* ActionCtx;
       yield* Effect.tryPromise(() => requireIdentity(ctx));
       const trimmed = query.trim();
-      if (!trimmed) return { tracks: [], artists: [] };
-      return yield* searchAppleCatalog(trimmed);
+      if (!trimmed) return [];
+      const results = yield* searchAppleCatalog(trimmed);
+      return results.artists;
     }).pipe(Effect.orDie),
 );
 
@@ -224,6 +268,7 @@ export const playback = GroupImpl.make(api, "playback").pipe(
   Layer.provide(resolveTrack),
   Layer.provide(appleDeveloperToken),
   Layer.provide(searchCatalog),
+  Layer.provide(searchAppleArtists),
   Layer.provide(artist),
   Layer.provide(album),
 );

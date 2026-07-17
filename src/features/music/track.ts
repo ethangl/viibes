@@ -20,6 +20,7 @@ export function toTracks(
 ): Track[] {
   return tracks.map((song) => ({
     id: song.id,
+    sourceProvider: "apple",
     name: song.name,
     artist: song.artist,
     albumName: song.albumName,

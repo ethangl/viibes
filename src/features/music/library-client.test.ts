@@ -118,6 +118,7 @@ describe("getLibraryPlaylistTracks", () => {
     expect(tracks.map((t) => t.id)).toEqual(["100", "200", "300"]);
     expect(tracks[0]).toEqual({
       id: "100",
+      sourceProvider: "apple",
       name: "Song 100",
       artist: "Artist",
       albumName: "Album",
@@ -202,6 +203,7 @@ describe("getRecentlyPlayed", () => {
     expect(tracks).toEqual([
       {
         id: "100",
+        sourceProvider: "apple",
         name: "Get Lucky",
         artist: "Daft Punk",
         albumName: "Random Access Memories",

@@ -1,15 +1,12 @@
 import {
-  useApplePlaybackProvider,
-  type ApplePlaybackProvider,
-} from "./use-apple-playback-provider";
+  useYouTubePlaybackProvider,
+  type YouTubePlaybackProvider,
+} from "./use-youtube-playback-provider";
 
 /**
- * Returns the active playback provider. As of the Apple pivot this is Apple
- * Music (Spotify survives only as a legacy adapter behind the interface). The
- * returned value is the full {@link ApplePlaybackProvider} so callers that need
- * the connection surface (`status`/`connect`) can reach it; room sync only uses
- * the provider-neutral {@link PlaybackProvider} slice.
+ * Returns the active playback provider. Room tracks are resolved server-side
+ * to YouTube video ids, then played through the visible IFrame provider.
  */
-export function usePlaybackProvider(): ApplePlaybackProvider {
-  return useApplePlaybackProvider();
+export function usePlaybackProvider(): YouTubePlaybackProvider {
+  return useYouTubePlaybackProvider();
 }

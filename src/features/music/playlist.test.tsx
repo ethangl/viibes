@@ -10,6 +10,7 @@ const playlist = { id: "p.1", name: "Road Trip", image: null, description: null 
 const tracks: Track[] = [
   {
     id: "100",
+    sourceProvider: "apple",
     name: "Get Lucky",
     artist: "Daft Punk",
     albumName: "Random Access Memories",

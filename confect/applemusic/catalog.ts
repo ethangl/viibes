@@ -172,6 +172,7 @@ export interface CatalogAlbumDetail {
 export interface CatalogTrack {
   /** Apple catalog song id — the id playback resolves/plays directly. */
   id: string;
+  sourceProvider: "apple";
   name: string;
   artist: string;
   albumName: string;
@@ -245,6 +246,7 @@ function mapCatalogSong(song: CatalogSongResource): CatalogTrack {
   const attributes = song.attributes ?? {};
   return {
     id: song.id,
+    sourceProvider: "apple",
     name: attributes.name ?? "(unknown)",
     artist: attributes.artistName ?? "",
     albumName: attributes.albumName ?? "",

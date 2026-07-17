@@ -3,26 +3,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useOptionalRooms } from "../runtime/rooms-context";
 
-/**
- * Surfaces the gestures room audio needs:
- *  1. Connect Apple Music — MusicKit `authorize()` must run from a user click.
- *  2. Start listening — after a reload the browser blocks playback until the
- *     listener interacts (the autoplay policy), even when already authorized.
- * Renders nothing once connected and playing. Lives in the room view; the rest
- * of the player UI is still Spotify-shaped.
- */
-export function AppleConnectBanner() {
+/** Surfaces provider initialization failures and browser autoplay recovery. */
+export function PlaybackBanner() {
   const rooms = useOptionalRooms();
   const [connecting, setConnecting] = useState(false);
 
-  if (!rooms) {
-    return null;
-  }
+  if (!rooms) return null;
 
-  const { status, connect } = rooms.playbackConnection;
+  const { providerId, status, error, connect } = rooms.playbackConnection;
 
-  if (status !== "authorized") {
-    const handleConnect = async () => {
+  if (status === "error") {
+    const handleRetry = async () => {
       setConnecting(true);
       try {
         await connect();
@@ -31,24 +22,31 @@ export function AppleConnectBanner() {
       }
     };
 
-    const busy = connecting || status === "loading";
-
     return (
       <Banner
-        title="Connect Apple Music"
-        description={
-          status === "error"
-            ? "Couldn’t connect. Make sure you have an Apple Music subscription, then try again."
-            : "Connect to hear what the room is playing."
-        }
-        action={busy ? "Connecting…" : "Connect Apple Music"}
-        disabled={busy}
-        onClick={() => void handleConnect()}
+        title="YouTube player unavailable"
+        description={error ?? "The video player could not be initialized."}
+        action={connecting ? "Retrying…" : "Retry"}
+        disabled={connecting}
+        onClick={() => void handleRetry()}
       />
     );
   }
 
-  if (rooms.autoplayBlocked) {
+  // The Apple adapter remains in-tree for library migration, but it is no
+  // longer the active room playback provider.
+  if (providerId === "apple" && status !== "authorized") {
+    return (
+      <Banner
+        title="Connect Apple Music"
+        description="Connect to hear what the room is playing."
+        action="Connect Apple Music"
+        onClick={() => void connect()}
+      />
+    );
+  }
+
+  if (status === "authorized" && rooms.autoplayBlocked) {
     return (
       <Banner
         title="Start listening"

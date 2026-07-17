@@ -150,7 +150,7 @@ export function getRoomSyncState({
   if (trackUnavailable) {
     return {
       code: "track_unavailable",
-      label: "This track isn’t on Apple Music",
+      label: "This track isn’t available for playback",
       driftMs: null,
     };
   }

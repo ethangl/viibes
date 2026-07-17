@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +43,11 @@ const artistDetail = {
 // ref; a fresh function each render would loop (see migration-state gotcha).
 const mockAction = (args: { artistId?: string; query?: string }) => {
   if ("artistId" in args) return Promise.resolve(artistDetail);
-  if ("query" in args) return Promise.resolve({ tracks: [], artists: [] });
+  if ("query" in args) {
+    return Promise.resolve([
+      { id: "apple-artist-2", name: "Justice", image: null },
+    ]);
+  }
   return Promise.resolve(null);
 };
 
@@ -79,6 +83,10 @@ function renderArtist() {
   return render(
     <MemoryRouter initialEntries={["/artist/apple-artist-1"]}>
       <Routes>
+        <Route
+          path="/artist/apple-artist-2"
+          element={<div>Justice artist page</div>}
+        />
         <Route path="/artist/:artistId" element={<Artist />} />
       </Routes>
     </MemoryRouter>,
@@ -119,5 +127,13 @@ describe("Artist", () => {
 
     const singleLink = screen.getByRole("link", { name: /Instant Crush/ });
     expect(singleLink).toHaveAttribute("href", "/album/apple-single-1");
+  });
+
+  it("resolves similar artists through the Apple-only artist lookup", async () => {
+    renderArtist();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Justice" }));
+
+    expect(await screen.findByText("Justice artist page")).toBeInTheDocument();
   });
 });

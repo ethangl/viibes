@@ -13,11 +13,7 @@ interface UseRoomSyncControllerOptions {
   resolvedPlayback: ResolvedRoomPlayback | null;
   /** The active playback provider (shared with the player UI). */
   provider: PlaybackProvider;
-  /**
-   * Whether the provider can actually produce audio yet. Spotify is always
-   * ready; Apple is only ready once the listener connects MusicKit. Playback is
-   * gated on this so the first sync waits for — and re-fires on — connection.
-   */
+  /** Whether the provider's browser player is initialized and playable. */
   ready: boolean;
 }
 
@@ -56,10 +52,9 @@ function isAutoplayError(error: unknown): boolean {
 }
 
 /**
- * Resolution of the current queue item to the active provider's track id. For
- * Spotify this is identity (the queue item's `trackId`); for Apple it's the
- * catalog id fetched server-side via `playback.resolveTrack`. `null` track id
- * means the canonical track has no equivalent on the provider (unavailable).
+ * Resolution of the current queue item to the active provider's track id.
+ * Legacy Spotify rows resolve by identity; other providers resolve server-side
+ * through `playback.resolveTrack`. A null id means no playable match.
  */
 interface TrackResolution {
   queueItemId: string;
@@ -95,9 +90,8 @@ export function useRoomSyncController({
   const localPaused = snapshot?.paused ?? true;
 
   // Resolve the current queue item to a provider track id whenever it (or the
-  // provider) changes. Spotify is identity and resolves synchronously; Apple
-  // hits the server (`resolveTrack`), so the resolution carries a `pending`
-  // status until it returns.
+  // provider) changes. Legacy Spotify is identity and resolves synchronously;
+  // other providers resolve server-side and remain pending until it returns.
   useEffect(() => {
     if (!currentQueueItemId || !currentTrackId) {
       setResolution(null);
@@ -208,7 +202,7 @@ export function useRoomSyncController({
 
     try {
       // `syncTrack` plays `track.id` verbatim, so hand it the *resolved*
-      // provider id rather than the queue item's origin (Spotify) trackId.
+      // provider id rather than the queue item's origin provider id.
       await syncTrack({ ...roomTrack, id: resolvedTrackId }, currentOffsetMs);
       setAutoplayBlocked(false);
     } catch (error) {
@@ -286,7 +280,7 @@ export function useRoomSyncController({
 
     // Resume only when the local player is already on the room's current track.
     // Compare against the *resolved* provider key, not the queue item's origin
-    // trackId — for Apple those differ.
+    // trackId — cross-provider resolutions differ.
     if (localTrackKey !== resolvedTrackId) {
       return;
     }

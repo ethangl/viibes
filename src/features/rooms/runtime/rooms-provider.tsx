@@ -1,6 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 
-import { usePlaybackProvider } from "@/features/playback";
+import {
+  usePlaybackProvider,
+  YouTubePlaybackViewportProvider,
+} from "@/features/playback";
 import { useRoomDetails, useRoomList } from "../client/room-hooks";
 import { type RoomDetails, type RoomSummary } from "../client/room-types";
 import { RoomsContext, type RoomsContextValue } from "./rooms-context";
@@ -54,9 +57,7 @@ function useRoomRuntimeState(): RoomRuntimeState {
 export function RoomsProvider({ children }: { children: ReactNode }) {
   const runtime = useRoomRuntimeState();
   useRoomPresence(runtime.activeRoom?.room._id ?? null);
-  // One provider instance, shared between room sync (drives playback) and the
-  // player UI (surfaces the Connect Apple Music prompt) — two instances would
-  // mean two MusicKit configures.
+  // One provider instance owns both room sync and the visible IFrame mount.
   const playback = usePlaybackProvider();
   const sync = useRoomSyncController({
     activeRoom: runtime.activeRoom,
@@ -84,7 +85,9 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       moveQueueItem: actions.moveQueueItem,
       openRoom: actions.openRoom,
       playbackConnection: {
+        providerId: playback.id,
         status: playback.status,
+        error: playback.error,
         connect: playback.connect,
       },
       autoplayBlocked: sync.autoplayBlocked,
@@ -111,6 +114,8 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       actions.skipRoom,
       actions.unfollowRoom,
       playback.status,
+      playback.error,
+      playback.id,
       playback.connect,
       runtime.activeRoom,
       runtime.activeRoomLoading,
@@ -126,7 +131,9 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <RoomsContext.Provider value={value}>{children}</RoomsContext.Provider>
+    <YouTubePlaybackViewportProvider viewportRef={playback.viewportRef}>
+      <RoomsContext.Provider value={value}>{children}</RoomsContext.Provider>
+    </YouTubePlaybackViewportProvider>
   );
 }
 

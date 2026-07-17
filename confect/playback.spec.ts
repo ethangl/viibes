@@ -2,26 +2,34 @@ import { GenericId } from "@confect/core";
 import { FunctionSpec, GroupSpec } from "@confect/core";
 import { Schema } from "effect";
 
+import { TrackSourceProvider } from "./schemas";
+
 const QueueItemId = GenericId.GenericId("roomQueueItems");
 
-/** The two providers we can resolve a canonical track into today. */
-export const PlaybackProvider = Schema.Literal("spotify", "apple");
+/** Providers we can resolve a canonical track into today. */
+export const PlaybackProvider = Schema.Literal("spotify", "apple", "youtube");
 
 const ProviderHints = Schema.Struct({
   apple: Schema.optional(Schema.NullOr(Schema.String)),
+  deezer: Schema.optional(Schema.NullOr(Schema.String)),
   spotify: Schema.optional(Schema.NullOr(Schema.String)),
+  youtube: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 /** Inputs the resolver needs from a queue item (internal read). */
 const QueueItemResolutionInputs = Schema.Struct({
   isrc: Schema.NullOr(Schema.String),
   trackId: Schema.String,
+  sourceProvider: Schema.NullOr(TrackSourceProvider),
+  trackName: Schema.String,
+  trackArtists: Schema.Array(Schema.String),
   providerHints: ProviderHints,
 });
 
-/** An Apple catalog song, shaped so the client can enqueue it as-is. */
+/** A provider-neutral catalog track, shaped so the client can enqueue it as-is. */
 const CatalogTrack = Schema.Struct({
   id: Schema.String,
+  sourceProvider: TrackSourceProvider,
   name: Schema.String,
   artist: Schema.String,
   albumName: Schema.String,
@@ -30,7 +38,7 @@ const CatalogTrack = Schema.Struct({
   isrc: Schema.NullOr(Schema.String),
 });
 
-/** An Apple catalog artist (search row + artist page header). */
+/** A catalog artist (search row + artist page header). */
 const CatalogArtist = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -112,15 +120,28 @@ export const playback = GroupSpec.make("playback")
     }),
   )
   .addFunction(
-    // Free-text Apple catalog search (developer token only — no per-user
-    // connection needed): songs to enqueue + artists to browse.
+    // Provider-neutral free-text catalog search. The current Deezer adapter
+    // returns tracks only; artists remain empty until artist pages migrate.
     FunctionSpec.publicAction({
       name: "searchCatalog",
-      args: Schema.Struct({ query: Schema.String }),
+      args: Schema.Struct({
+        query: Schema.String,
+        index: Schema.optional(Schema.Number),
+      }),
       returns: Schema.Struct({
         tracks: Schema.Array(CatalogTrack),
         artists: Schema.Array(CatalogArtist),
+        nextIndex: Schema.NullOr(Schema.Number),
       }),
+    }),
+  )
+  .addFunction(
+    // Temporary Apple-only name lookup for the still-Apple-backed artist pages.
+    // Kept separate so provider-neutral user search has no Apple dependency.
+    FunctionSpec.publicAction({
+      name: "searchAppleArtists",
+      args: Schema.Struct({ query: Schema.String }),
+      returns: Schema.Array(CatalogArtist),
     }),
   )
   .addFunction(

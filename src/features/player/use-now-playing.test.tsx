@@ -27,7 +27,9 @@ function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
     moveQueueItem: vi.fn().mockResolvedValue(undefined),
     openRoom: vi.fn().mockResolvedValue(undefined),
     playbackConnection: {
+      providerId: "youtube",
       status: "idle",
+      error: null,
       connect: vi.fn().mockResolvedValue(undefined),
     },
     autoplayBlocked: false,
