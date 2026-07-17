@@ -1,7 +1,6 @@
 import { toRoomTrack, useOptionalRooms } from "@/features/rooms";
 
-// Static decorative palette for the player swirl. Playback is room-synced via
-// Apple MusicKit, which exposes no track color palette; derive from room art
+// Static decorative palette for the compact player swirl; derive from room art
 // later if desired.
 const DEFAULT_PALETTE = ["#1f2430", "#2a2433", "#24302f"] as const;
 

@@ -14,8 +14,7 @@ export interface PlaybackSnapshot {
   durationMs: number;
 }
 
-/** Connection state for a provider that requires an explicit user gesture to
- * become playable (Apple Music's MusicKit `authorize()`). Spotify needs none. */
+/** Initialization/connection state for the active browser player. */
 export type PlaybackConnectionStatus =
   | "idle"
   | "loading"
@@ -23,10 +22,12 @@ export type PlaybackConnectionStatus =
   | "authorized"
   | "error";
 
-/** The surface the room UI uses to prompt "Connect Apple Music". */
+/** The surface the room UI uses for setup failures and autoplay recovery. */
 export interface PlaybackConnection {
+  providerId: PlaybackProviderId;
   status: PlaybackConnectionStatus;
-  /** Configure + authorize the provider. Must run from a user gesture. */
+  error: string | null;
+  /** Configure, authorize, or retry the active provider. */
   connect: () => Promise<void>;
 }
 

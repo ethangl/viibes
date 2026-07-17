@@ -30,7 +30,9 @@ vi.mock("./library-client", () => ({
 }));
 
 vi.mock("@/features/rooms", () => ({
-  useOptionalRooms: () => ({ playbackConnection: { status: "authorized" } }),
+  useOptionalRooms: () => ({
+    playbackConnection: { providerId: "apple", status: "authorized" },
+  }),
 }));
 
 // The sidebar shell needs a SidebarStateContext provider it can't get in a unit

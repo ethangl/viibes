@@ -18,7 +18,7 @@ export interface RoomsContextValue {
   rooms: RoomSummary[];
   roomsLoading: boolean;
   syncState: RoomSyncState;
-  /** Connect/authorize the active playback provider (Apple Music). */
+  /** Initialization and recovery surface for the active playback provider. */
   playbackConnection: PlaybackConnection;
   /** Playback is ready but blocked by the browser pending a user gesture. */
   autoplayBlocked: boolean;

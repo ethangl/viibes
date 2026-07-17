@@ -301,6 +301,35 @@ describe("useRoomSyncController", () => {
     });
   });
 
+  it("plays the server-resolved YouTube video id", async () => {
+    resolveTrack.mockResolvedValue("5NV6Rdv1a3I");
+    const room = createRoomDetails();
+
+    renderHook(() =>
+      useRoomSyncController({
+        activeRoom: room,
+        roomId: room.room._id,
+        resolvedPlayback: resolveRoomPlayback(room, 40_000),
+        provider: makeProvider("youtube"),
+        ready: true,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(resolveTrack).toHaveBeenCalledWith({
+        queueItemId: "queue-1",
+        provider: "youtube",
+      });
+    });
+
+    await waitFor(() => {
+      expect(syncTrack).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "5NV6Rdv1a3I" }),
+        30_000,
+      );
+    });
+  });
+
   it("waits for the provider to be ready, then plays once it connects", async () => {
     resolveTrack.mockResolvedValue("apple-song-1");
     const room = createRoomDetails();

@@ -11,8 +11,6 @@ import { RoomHeader } from "@/features/rooms/ui/room-header";
 import { Rooms } from "@/features/rooms/ui/rooms";
 import { RoomsHeader } from "@/features/rooms/ui/rooms-header";
 import { MiniPlayer } from "@/features/player/mini-player";
-import { Player } from "@/features/player/player";
-import { PlayerExpandedProvider } from "@/features/player/player-expanded-context";
 import { PlayerWrapper } from "@/features/player/player-wrapper2";
 import { useNowPlaying } from "@/features/player/use-now-playing";
 
@@ -20,8 +18,7 @@ export const AuthedLayout: FC = () => {
   const { isPlaying } = useNowPlaying();
   const { roomId } = useRoomPageState();
   return (
-    <PlayerExpandedProvider>
-      <div className="absolute gap-3 grid grid-cols-[auto_1fr_auto] inset-0 items-stretch p-3 overflow-x-auto scrollbar-none">
+    <div className="absolute gap-3 grid grid-cols-[auto_1fr_auto] inset-0 items-stretch p-3 overflow-x-auto scrollbar-none">
       <Sidebar>
         <SidebarWrapper style={{ "--section-color": "var(--color-red-400)" }}>
           <Outlet />
@@ -45,9 +42,7 @@ export const AuthedLayout: FC = () => {
           <MiniPlayer />
         </PlayerWrapper>
       </Main>
-        {roomId ? <Chat roomId={roomId} /> : <RoomCreateForm />}
-        <Player />
-      </div>
-    </PlayerExpandedProvider>
+      {roomId ? <Chat roomId={roomId} /> : <RoomCreateForm />}
+    </div>
   );
 };
