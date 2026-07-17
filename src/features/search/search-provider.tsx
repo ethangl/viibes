@@ -39,7 +39,7 @@ interface CatalogArtist {
   image: string | null;
 }
 
-/** Map an Apple catalog song onto the track shape the queue/UI consume. */
+/** Map a catalog result onto the track shape the queue/UI consume. */
 function toTrack(song: CatalogTrack): Track {
   return {
     id: song.id,
@@ -53,9 +53,7 @@ function toTrack(song: CatalogTrack): Track {
   };
 }
 
-/** Map an Apple catalog artist onto the artist shape the search row consumes.
- * Apple has no follower count and search rows don't show genres, so both are
- * placeholders. */
+/** Map a catalog artist onto the artist shape the search row consumes. */
 function toArtist(artist: CatalogArtist): Artist {
   return {
     id: artist.id,
@@ -157,7 +155,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
           error:
             nextError instanceof Error
               ? nextError.message
-              : "Could not search Apple Music right now.",
+              : "Could not search Deezer right now.",
           loading: false,
           results: EMPTY_RESULTS,
         });

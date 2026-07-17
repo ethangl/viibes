@@ -14,6 +14,7 @@ import {
   lookupAppleSongIdByIsrc,
   searchAppleCatalog,
 } from "./applemusic/catalog";
+import { searchDeezerCatalog } from "./deezer/catalog";
 import {
   chooseResolution,
   type PlaybackProviderId,
@@ -190,7 +191,22 @@ const searchCatalog = FunctionImpl.make(
       yield* Effect.tryPromise(() => requireIdentity(ctx));
       const trimmed = query.trim();
       if (!trimmed) return { tracks: [], artists: [] };
-      return yield* searchAppleCatalog(trimmed);
+      return yield* searchDeezerCatalog(trimmed);
+    }).pipe(Effect.orDie),
+);
+
+const searchAppleArtists = FunctionImpl.make(
+  api,
+  "playback",
+  "searchAppleArtists",
+  ({ query }) =>
+    Effect.gen(function* () {
+      const ctx = yield* ActionCtx;
+      yield* Effect.tryPromise(() => requireIdentity(ctx));
+      const trimmed = query.trim();
+      if (!trimmed) return [];
+      const results = yield* searchAppleCatalog(trimmed);
+      return results.artists;
     }).pipe(Effect.orDie),
 );
 
@@ -224,6 +240,7 @@ export const playback = GroupImpl.make(api, "playback").pipe(
   Layer.provide(resolveTrack),
   Layer.provide(appleDeveloperToken),
   Layer.provide(searchCatalog),
+  Layer.provide(searchAppleArtists),
   Layer.provide(artist),
   Layer.provide(album),
 );
