@@ -28,8 +28,8 @@ export function YouTubePlaybackViewport() {
   if (!viewportRef) return null;
 
   return (
-    <div className="sticky top-0 z-20 px-3 pt-3">
-      <div className="aspect-video min-h-[200px] min-w-[200px] overflow-hidden rounded-2xl bg-black shadow-lg shadow-black/25">
+    <div className="sticky top-0 z-20 px-3 pt-3 hidden">
+      <div className="aspect-video min-size-50 overflow-hidden rounded-2xl bg-black shadow-lg shadow-black/25">
         <div
           ref={viewportRef}
           className="size-full [&>iframe]:block [&>iframe]:size-full [&>iframe]:border-0"

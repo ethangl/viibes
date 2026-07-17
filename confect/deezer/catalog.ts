@@ -11,7 +11,7 @@
 import { Data, Effect } from "effect";
 
 const DEEZER_API = "https://api.deezer.com";
-const SEARCH_LIMIT = 10;
+const SEARCH_LIMIT = 25;
 
 export interface DeezerCatalogConfig {
   fetchImpl: typeof fetch;
@@ -67,6 +67,7 @@ interface DeezerTrackResource {
   title_short?: string;
   isrc?: string;
   duration?: number;
+  rank?: number;
   artist?: {
     name?: string;
   };
@@ -122,6 +123,10 @@ function mapTrack(track: DeezerTrackResource): DeezerCatalogTrack | null {
   };
 }
 
+function popularityRank(track: DeezerTrackResource): number {
+  return Number.isFinite(track.rank) ? (track.rank ?? 0) : 0;
+}
+
 /**
  * Search Deezer tracks by free text. Search is best-effort: request and payload
  * failures are logged and folded into an empty result so the search UI remains
@@ -144,10 +149,14 @@ export function searchDeezerCatalog(
       if (body.error) return EMPTY_SEARCH_RESULTS;
 
       return {
-        tracks: (body.data ?? []).flatMap((track) => {
-          const mapped = mapTrack(track);
-          return mapped ? [mapped] : [];
-        }),
+        tracks: [...(body.data ?? [])]
+          .sort(
+            (left, right) => popularityRank(right) - popularityRank(left),
+          )
+          .flatMap((track) => {
+            const mapped = mapTrack(track);
+            return mapped ? [mapped] : [];
+          }),
         artists: [],
       };
     }),

@@ -62,8 +62,35 @@ describe("searchDeezerCatalog", () => {
       artists: [],
     });
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.deezer.com/search/track?q=harder+better&limit=10",
+      "https://api.deezer.com/search/track?q=harder+better&limit=25",
     );
+  });
+
+  it("ranks search results by descending Deezer popularity", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        data: [
+          { id: 1, title: "Middle", rank: 500_000 },
+          { id: 2, title: "Most popular", rank: 900_000 },
+          { id: 3, title: "No popularity" },
+          { id: 4, title: "Least popular", rank: 100_000 },
+        ],
+      }),
+    );
+
+    const results = await Effect.runPromise(
+      searchDeezerCatalog(
+        "ranked",
+        configWith(fetchImpl as unknown as typeof fetch),
+      ),
+    );
+
+    expect(results.tracks.map((track) => track.name)).toEqual([
+      "Most popular",
+      "Middle",
+      "Least popular",
+      "No popularity",
+    ]);
   });
 
   it("drops malformed rows and defaults missing optional metadata", async () => {
