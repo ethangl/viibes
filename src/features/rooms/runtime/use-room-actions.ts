@@ -34,14 +34,14 @@ export function toQueuedTrackInput(track: Track) {
 
 interface UseRoomActionsOptions {
   roomId: RoomId | null;
-  closeRoom: () => Promise<void>;
-  openRoom: (roomId: RoomId) => Promise<void>;
+  joinRoom: (roomId: RoomId) => Promise<void>;
+  leaveRoom: () => Promise<void>;
 }
 
 export function useRoomActions({
   roomId,
-  closeRoom,
-  openRoom,
+  joinRoom,
+  leaveRoom,
 }: UseRoomActionsOptions) {
   const createRoomMutation = useMutation(api.rooms.create);
   const followRoomMutation = useMutation(api.rooms.follow);
@@ -61,14 +61,14 @@ export function useRoomActions({
           description: description?.trim() || undefined,
         });
         const roomId = result.roomId as RoomId;
-        await openRoom(roomId);
+        await joinRoom(roomId);
         return roomId;
       } catch (error) {
         reportRoomError(error);
         return null;
       }
     },
-    [createRoomMutation, openRoom],
+    [createRoomMutation, joinRoom],
   );
 
   const followRoom = useCallback(
@@ -185,14 +185,14 @@ export function useRoomActions({
   );
 
   return {
-    closeRoom,
     clearQueue,
     createRoom,
     enqueueTrack,
     enqueueTracks,
     followRoom,
+    joinRoom,
+    leaveRoom,
     moveQueueItem,
-    openRoom,
     removeQueueItem,
     skipRoom,
     unfollowRoom,

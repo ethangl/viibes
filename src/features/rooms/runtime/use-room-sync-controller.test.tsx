@@ -301,6 +301,29 @@ describe("useRoomSyncController", () => {
     });
   });
 
+  it("pauses local audio without leaving the active room", async () => {
+    const room = createRoomDetails();
+    const { result } = renderHook(() =>
+      useRoomSyncController({
+        activeRoom: room,
+        roomId: room.room._id,
+        resolvedPlayback: resolveRoomPlayback(room, 40_000),
+        provider: makeProvider("spotify"),
+        ready: true,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(syncTrack).toHaveBeenCalled();
+    });
+    togglePlay.mockClear();
+
+    act(() => result.current.toggleListening());
+
+    expect(togglePlay).toHaveBeenCalledTimes(1);
+    expect(result.current.listeningPaused).toBe(true);
+  });
+
   it("plays the server-resolved YouTube video id", async () => {
     resolveTrack.mockResolvedValue("5NV6Rdv1a3I");
     const room = createRoomDetails();

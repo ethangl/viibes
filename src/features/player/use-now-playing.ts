@@ -12,6 +12,7 @@ export function useNowPlaying() {
   const roomName = activeRoom?.room.name ?? "";
   const isRoomMode = activeRoom !== null;
   const roomPaused = resolvedPlayback?.paused ?? false;
+  const listeningPaused = rooms?.listeningPaused ?? true;
   const hasRoomTrack = !!resolvedPlayback?.currentQueueItem;
   const canControlPlayback = !!activeRoom?.playback.canControlPlayback;
 
@@ -29,24 +30,11 @@ export function useNowPlaying() {
   const isPlaying = hasRoomTrack;
 
   const toggleRoomListening = () => {
-    if (!activeRoom) {
+    if (!activeRoom || !resolvedPlayback?.currentQueueItem || roomPaused) {
       return;
     }
 
-    if (!resolvedPlayback?.currentQueueItem) {
-      return;
-    }
-
-    if (roomPaused) {
-      rooms?.repairSync?.();
-      return;
-    }
-
-    if (!rooms?.closeRoom) {
-      return;
-    }
-
-    void rooms.closeRoom();
+    rooms?.toggleListening?.();
   };
 
   const skipRoomTrack = () => {
@@ -62,9 +50,9 @@ export function useNowPlaying() {
         activeRoom,
         canControlPlayback,
         canSkip: canControlPlayback && hasRoomTrack,
-        canToggleListening: hasRoomTrack,
+        canToggleListening: hasRoomTrack && !roomPaused,
         hasTrack: hasRoomTrack,
-        paused: roomPaused,
+        paused: roomPaused || listeningPaused,
         skip: skipRoomTrack,
         track: roomTrack,
         toggleListening: toggleRoomListening,

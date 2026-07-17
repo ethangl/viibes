@@ -35,7 +35,7 @@ export function useRoomPageState() {
     queryRoomIdValue ?? (defaultRoomClosed ? null : DEFAULT_ROOM_ID);
   const roomId = roomIdValue as RoomId | null;
 
-  const openRoom = useCallback(
+  const joinRoom = useCallback(
     async (nextRoomId: RoomId) => {
       setDefaultRoomClosed(false);
       await setRoomIdValue(nextRoomId);
@@ -43,18 +43,18 @@ export function useRoomPageState() {
     [setRoomIdValue],
   );
 
-  const closeRoom = useCallback(async () => {
+  const leaveRoom = useCallback(async () => {
     setDefaultRoomClosed(true);
     await setRoomIdValue(null);
   }, [setRoomIdValue]);
 
   return useMemo(
     () => ({
-      closeRoom,
-      openRoom,
+      joinRoom,
+      leaveRoom,
       roomId,
     }),
-    [closeRoom, openRoom, roomId],
+    [joinRoom, leaveRoom, roomId],
   );
 }
 

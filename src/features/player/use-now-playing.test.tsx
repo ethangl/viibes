@@ -16,16 +16,17 @@ type RoomsValue = NonNullable<ContextType<typeof RoomsContext>>;
 
 function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
   return {
+    roomId: null,
     activeRoom: null,
     activeRoomLoading: false,
     clearQueue: vi.fn().mockResolvedValue(undefined),
-    closeRoom: vi.fn().mockResolvedValue(undefined),
     createRoom: vi.fn().mockResolvedValue(null),
     enqueueTrack: vi.fn().mockResolvedValue(undefined),
     enqueueTracks: vi.fn().mockResolvedValue(undefined),
     followRoom: vi.fn().mockResolvedValue(undefined),
     moveQueueItem: vi.fn().mockResolvedValue(undefined),
-    openRoom: vi.fn().mockResolvedValue(undefined),
+    joinRoom: vi.fn().mockResolvedValue(undefined),
+    leaveRoom: vi.fn().mockResolvedValue(undefined),
     playbackConnection: {
       providerId: "youtube",
       status: "idle",
@@ -33,7 +34,9 @@ function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
       connect: vi.fn().mockResolvedValue(undefined),
     },
     autoplayBlocked: false,
+    listeningPaused: true,
     startPlayback: vi.fn(),
+    toggleListening: vi.fn(),
     removeQueueItem: vi.fn().mockResolvedValue(undefined),
     repairSync: vi.fn(),
     resolvedPlayback: null,
@@ -165,8 +168,9 @@ describe("useNowPlaying", () => {
       trackImageUrl: "https://example.com/room-track-2.jpg",
       trackName: "Room Track 2",
     });
-    const closeRoom = vi.fn().mockResolvedValue(undefined);
+    const leaveRoom = vi.fn().mockResolvedValue(undefined);
     const skipRoom = vi.fn().mockResolvedValue(undefined);
+    const toggleListening = vi.fn();
     const roomDetails = createRoomDetails({
       currentQueueItem,
       queue: [currentQueueItem, queuedUpNext],
@@ -176,12 +180,14 @@ describe("useNowPlaying", () => {
       wrapper: createWrapper(
         createRoomsValue({
           activeRoom: roomDetails,
-          closeRoom,
+          leaveRoom,
+          listeningPaused: false,
           resolvedPlayback: createResolvedRoomPlayback({
             currentOffsetMs: 90000,
             currentQueueItem,
           }),
           skipRoom,
+          toggleListening,
         }),
       ),
     });
@@ -204,14 +210,15 @@ describe("useNowPlaying", () => {
       result.current.roomPlayback?.skip();
     });
 
-    expect(closeRoom).toHaveBeenCalledTimes(1);
+    expect(toggleListening).toHaveBeenCalledTimes(1);
+    expect(leaveRoom).not.toHaveBeenCalled();
     expect(skipRoom).toHaveBeenCalledWith(roomDetails.room._id);
   });
 
-  it("repairs room sync instead of closing the room when playback is paused", () => {
+  it("does not treat a server-paused stream as leaving the room", () => {
     const currentQueueItem = createRoomQueueItem();
-    const closeRoom = vi.fn().mockResolvedValue(undefined);
-    const repairSync = vi.fn();
+    const leaveRoom = vi.fn().mockResolvedValue(undefined);
+    const toggleListening = vi.fn();
 
     const { result } = renderHook(() => useNowPlaying(), {
       wrapper: createWrapper(
@@ -219,8 +226,9 @@ describe("useNowPlaying", () => {
           activeRoom: createRoomDetails({
             currentQueueItem,
           }),
-          closeRoom,
-          repairSync,
+          leaveRoom,
+          listeningPaused: true,
+          toggleListening,
           resolvedPlayback: createResolvedRoomPlayback({
             currentQueueItem,
             paused: true,
@@ -233,7 +241,7 @@ describe("useNowPlaying", () => {
       result.current.roomPlayback?.toggleListening();
     });
 
-    expect(repairSync).toHaveBeenCalledTimes(1);
-    expect(closeRoom).not.toHaveBeenCalled();
+    expect(toggleListening).not.toHaveBeenCalled();
+    expect(leaveRoom).not.toHaveBeenCalled();
   });
 });

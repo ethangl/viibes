@@ -50,7 +50,7 @@ export function PlaybackBanner() {
     return (
       <Banner
         title="Start listening"
-        description="Your browser paused playback until you tap. Press play to join the room."
+        description="You’re already in the room. Press play to start listening."
         action="Start listening"
         onClick={() => rooms.startPlayback()}
       />

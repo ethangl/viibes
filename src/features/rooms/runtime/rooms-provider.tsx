@@ -16,17 +16,19 @@ import { useRoomSyncController } from "./use-room-sync-controller";
 interface RoomRuntimeState {
   activeRoom: RoomDetails | null;
   activeRoomLoading: boolean;
-  roomId: Parameters<ReturnType<typeof useRoomPageState>["openRoom"]>[0] | null;
+  roomId: Parameters<ReturnType<typeof useRoomPageState>["joinRoom"]>[0] | null;
   resolvedPlayback: ResolvedRoomPlayback | null;
   rooms: RoomSummary[];
   roomsLoading: boolean;
-  closeRoom: () => Promise<void>;
-  openRoom: (roomId: Parameters<ReturnType<typeof useRoomPageState>["openRoom"]>[0]) => Promise<void>;
+  joinRoom: (
+    roomId: Parameters<ReturnType<typeof useRoomPageState>["joinRoom"]>[0],
+  ) => Promise<void>;
+  leaveRoom: () => Promise<void>;
 }
 
 function useRoomRuntimeState(): RoomRuntimeState {
   const roomsQuery = useRoomList();
-  const { closeRoom, openRoom, roomId } = useRoomPageState();
+  const { joinRoom, leaveRoom, roomId } = useRoomPageState();
   const activeRoomQuery = useRoomDetails(roomId ?? undefined);
   const activeRoom = activeRoomQuery.data;
 
@@ -34,8 +36,8 @@ function useRoomRuntimeState(): RoomRuntimeState {
     () => ({
       activeRoom,
       activeRoomLoading: activeRoomQuery.loading,
-      closeRoom,
-      openRoom,
+      joinRoom,
+      leaveRoom,
       roomId,
       resolvedPlayback: activeRoomQuery.resolvedPlayback,
       rooms: roomsQuery.data ?? [],
@@ -45,8 +47,8 @@ function useRoomRuntimeState(): RoomRuntimeState {
       activeRoom,
       activeRoomQuery.loading,
       activeRoomQuery.resolvedPlayback,
-      closeRoom,
-      openRoom,
+      joinRoom,
+      leaveRoom,
       roomId,
       roomsQuery.data,
       roomsQuery.loading,
@@ -68,22 +70,23 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
   });
   const actions = useRoomActions({
     roomId: runtime.roomId,
-    closeRoom: runtime.closeRoom,
-    openRoom: runtime.openRoom,
+    joinRoom: runtime.joinRoom,
+    leaveRoom: runtime.leaveRoom,
   });
 
   const value = useMemo<RoomsContextValue>(
     () => ({
+      roomId: runtime.roomId,
       activeRoom: runtime.activeRoom,
       activeRoomLoading: runtime.activeRoomLoading,
-      closeRoom: actions.closeRoom,
       clearQueue: actions.clearQueue,
       createRoom: actions.createRoom,
       enqueueTrack: actions.enqueueTrack,
       enqueueTracks: actions.enqueueTracks,
       followRoom: actions.followRoom,
+      joinRoom: actions.joinRoom,
+      leaveRoom: actions.leaveRoom,
       moveQueueItem: actions.moveQueueItem,
-      openRoom: actions.openRoom,
       playbackConnection: {
         providerId: playback.id,
         status: playback.status,
@@ -91,7 +94,9 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
         connect: playback.connect,
       },
       autoplayBlocked: sync.autoplayBlocked,
+      listeningPaused: sync.listeningPaused,
       startPlayback: sync.startPlayback,
+      toggleListening: sync.toggleListening,
       removeQueueItem: actions.removeQueueItem,
       repairSync: sync.repairSync,
       resolvedPlayback: runtime.resolvedPlayback,
@@ -102,14 +107,14 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       unfollowRoom: actions.unfollowRoom,
     }),
     [
-      actions.closeRoom,
       actions.clearQueue,
       actions.createRoom,
       actions.enqueueTrack,
       actions.enqueueTracks,
       actions.followRoom,
+      actions.joinRoom,
+      actions.leaveRoom,
       actions.moveQueueItem,
-      actions.openRoom,
       actions.removeQueueItem,
       actions.skipRoom,
       actions.unfollowRoom,
@@ -124,9 +129,11 @@ export function RoomsProvider({ children }: { children: ReactNode }) {
       runtime.rooms,
       runtime.roomsLoading,
       sync.autoplayBlocked,
+      sync.listeningPaused,
       sync.repairSync,
       sync.startPlayback,
       sync.syncState,
+      sync.toggleListening,
     ],
   );
 

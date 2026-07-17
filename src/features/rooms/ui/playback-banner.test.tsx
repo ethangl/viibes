@@ -42,6 +42,7 @@ describe("PlaybackBanner", () => {
     } as never);
 
     render(<PlaybackBanner />);
+    expect(screen.getByText(/already in the room/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
     expect(startPlayback).toHaveBeenCalledTimes(1);
   });
