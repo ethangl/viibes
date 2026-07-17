@@ -12,7 +12,7 @@ export function useNowPlaying() {
   const roomName = activeRoom?.room.name ?? "";
   const isRoomMode = activeRoom !== null;
   const roomPaused = resolvedPlayback?.paused ?? false;
-  const listeningPaused = rooms?.listeningPaused ?? true;
+  const muted = rooms?.muted ?? false;
   const hasRoomTrack = !!resolvedPlayback?.currentQueueItem;
   const canControlPlayback = !!activeRoom?.playback.canControlPlayback;
 
@@ -29,12 +29,12 @@ export function useNowPlaying() {
   const displayTrackId = roomTrack?.id ?? "";
   const isPlaying = hasRoomTrack;
 
-  const toggleRoomListening = () => {
+  const toggleRoomMute = () => {
     if (!activeRoom || !resolvedPlayback?.currentQueueItem || roomPaused) {
       return;
     }
 
-    rooms?.toggleListening?.();
+    rooms?.toggleMute?.();
   };
 
   const skipRoomTrack = () => {
@@ -50,12 +50,12 @@ export function useNowPlaying() {
         activeRoom,
         canControlPlayback,
         canSkip: canControlPlayback && hasRoomTrack,
-        canToggleListening: hasRoomTrack && !roomPaused,
+        canToggleMute: hasRoomTrack && !roomPaused,
         hasTrack: hasRoomTrack,
-        paused: roomPaused || listeningPaused,
+        muted,
         skip: skipRoomTrack,
         track: roomTrack,
-        toggleListening: toggleRoomListening,
+        toggleMute: toggleRoomMute,
       }
     : null;
 

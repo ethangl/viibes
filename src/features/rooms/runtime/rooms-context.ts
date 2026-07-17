@@ -25,10 +25,10 @@ export interface RoomsContextValue {
   autoplayBlocked: boolean;
   /** Start playback from a user gesture (clears `autoplayBlocked`). */
   startPlayback: () => void;
-  /** Whether this browser's room audio is locally paused. */
-  listeningPaused: boolean;
-  /** Toggle only this browser's room audio without changing room presence. */
-  toggleListening: () => void;
+  /** Whether this browser's room audio is muted. */
+  muted: boolean;
+  /** Mute or unmute only this browser without changing the room timeline. */
+  toggleMute: () => void;
   createRoom: (input: {
     name: string;
     description?: string;

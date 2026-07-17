@@ -34,9 +34,9 @@ function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
       connect: vi.fn().mockResolvedValue(undefined),
     },
     autoplayBlocked: false,
-    listeningPaused: true,
+    muted: false,
     startPlayback: vi.fn(),
-    toggleListening: vi.fn(),
+    toggleMute: vi.fn(),
     removeQueueItem: vi.fn().mockResolvedValue(undefined),
     repairSync: vi.fn(),
     resolvedPlayback: null,
@@ -170,7 +170,7 @@ describe("useNowPlaying", () => {
     });
     const leaveRoom = vi.fn().mockResolvedValue(undefined);
     const skipRoom = vi.fn().mockResolvedValue(undefined);
-    const toggleListening = vi.fn();
+    const toggleMute = vi.fn();
     const roomDetails = createRoomDetails({
       currentQueueItem,
       queue: [currentQueueItem, queuedUpNext],
@@ -181,13 +181,13 @@ describe("useNowPlaying", () => {
         createRoomsValue({
           activeRoom: roomDetails,
           leaveRoom,
-          listeningPaused: false,
+          muted: false,
           resolvedPlayback: createResolvedRoomPlayback({
             currentOffsetMs: 90000,
             currentQueueItem,
           }),
           skipRoom,
-          toggleListening,
+          toggleMute,
         }),
       ),
     });
@@ -206,11 +206,11 @@ describe("useNowPlaying", () => {
     expect(result.current.roomPlayback?.canSkip).toBe(true);
 
     await act(async () => {
-      result.current.roomPlayback?.toggleListening();
+      result.current.roomPlayback?.toggleMute();
       result.current.roomPlayback?.skip();
     });
 
-    expect(toggleListening).toHaveBeenCalledTimes(1);
+    expect(toggleMute).toHaveBeenCalledTimes(1);
     expect(leaveRoom).not.toHaveBeenCalled();
     expect(skipRoom).toHaveBeenCalledWith(roomDetails.room._id);
   });
@@ -218,7 +218,7 @@ describe("useNowPlaying", () => {
   it("does not treat a server-paused stream as leaving the room", () => {
     const currentQueueItem = createRoomQueueItem();
     const leaveRoom = vi.fn().mockResolvedValue(undefined);
-    const toggleListening = vi.fn();
+    const toggleMute = vi.fn();
 
     const { result } = renderHook(() => useNowPlaying(), {
       wrapper: createWrapper(
@@ -227,8 +227,8 @@ describe("useNowPlaying", () => {
             currentQueueItem,
           }),
           leaveRoom,
-          listeningPaused: true,
-          toggleListening,
+          muted: false,
+          toggleMute,
           resolvedPlayback: createResolvedRoomPlayback({
             currentQueueItem,
             paused: true,
@@ -238,10 +238,10 @@ describe("useNowPlaying", () => {
     });
 
     act(() => {
-      result.current.roomPlayback?.toggleListening();
+      result.current.roomPlayback?.toggleMute();
     });
 
-    expect(toggleListening).not.toHaveBeenCalled();
+    expect(toggleMute).not.toHaveBeenCalled();
     expect(leaveRoom).not.toHaveBeenCalled();
   });
 });
