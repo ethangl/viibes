@@ -37,7 +37,7 @@ describe("useRoomPageState", () => {
     expect(result.current.roomId).toBe(defaultRoomId);
 
     await act(async () => {
-      await result.current.closeRoom();
+      await result.current.leaveRoom();
     });
 
     expect(result.current.roomId).toBeNull();
@@ -56,7 +56,7 @@ describe("useRoomPageState", () => {
     expect(result.current.roomId).toBe("room-1");
 
     await act(async () => {
-      await result.current.openRoom("room-2" as RoomId);
+      await result.current.joinRoom("room-2" as RoomId);
     });
 
     expect(result.current.roomId).toBe("room-2");
@@ -70,7 +70,7 @@ describe("useRoomPageState", () => {
     expect(onUrlUpdate.mock.calls[0]?.[0].options.history).toBe("push");
 
     await act(async () => {
-      await result.current.closeRoom();
+      await result.current.leaveRoom();
     });
 
     expect(result.current.roomId).toBeNull();

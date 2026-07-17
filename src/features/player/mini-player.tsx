@@ -1,5 +1,5 @@
 import { AlbumArt } from "@/components/album-art";
-import { StopButton } from "@/components/stop-button";
+import { MuteButton } from "@/components/mute-button";
 import { SkipForwardButton } from "./skip-forward-button";
 import { useNowPlaying } from "./use-now-playing";
 
@@ -22,7 +22,7 @@ export function MiniPlayer() {
         </div>
       </div>
       <nav className="flex flex-none items-center transition-opacity z-0">
-        <StopButton />
+        <MuteButton />
         <SkipForwardButton />
       </nav>
     </div>

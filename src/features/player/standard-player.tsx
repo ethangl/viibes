@@ -1,4 +1,4 @@
-import { ChevronsDownIcon, PauseIcon, PlayIcon } from "lucide-react";
+import { ChevronsDownIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
 
 import { AlbumArt } from "@/components/album-art";
 import { Button } from "@/components/ui/button";
@@ -55,13 +55,14 @@ export function StandardPlayer() {
           <Button
             variant="overlay"
             size="icon-2xl"
-            disabled={!roomPlayback?.canToggleListening}
-            onClick={() => roomPlayback?.toggleListening()}
+            aria-label={roomPlayback?.muted ? "Unmute" : "Mute"}
+            disabled={!roomPlayback?.canToggleMute}
+            onClick={() => roomPlayback?.toggleMute()}
           >
-            {roomPlayback?.paused ? (
-              <PlayIcon fill="currentColor" strokeWidth={0} />
+            {roomPlayback?.muted ? (
+              <VolumeXIcon />
             ) : (
-              <PauseIcon fill="currentColor" strokeWidth={0} />
+              <Volume2Icon />
             )}
           </Button>
           <div className="flex flex-auto gap-3 items-center justify-start">

@@ -301,6 +301,53 @@ describe("useRoomSyncController", () => {
     });
   });
 
+  it("mutes locally while the room clock advances, then resyncs on unmute", async () => {
+    const room = createRoomDetails();
+    const provider = makeProvider("spotify");
+    const { result, rerender } = renderHook(
+      ({ now }: { now: number }) =>
+        useRoomSyncController({
+          activeRoom: room,
+          roomId: room.room._id,
+          resolvedPlayback: resolveRoomPlayback(room, now),
+          provider,
+          ready: true,
+        }),
+      { initialProps: { now: 40_000 } },
+    );
+
+    await waitFor(() => {
+      expect(syncTrack).toHaveBeenCalled();
+    });
+    togglePlay.mockClear();
+
+    act(() => result.current.toggleMute());
+
+    expect(togglePlay).toHaveBeenCalledTimes(1);
+    expect(result.current.muted).toBe(true);
+
+    mockSnapshot = {
+      durationMs: 180_000,
+      paused: true,
+      positionMs: 30_000,
+      trackKey: "track-1",
+    };
+    syncTrack.mockClear();
+    rerender({ now: 70_000 });
+
+    expect(syncTrack).not.toHaveBeenCalled();
+
+    act(() => result.current.toggleMute());
+
+    await waitFor(() => {
+      expect(syncTrack).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "track-1" }),
+        60_000,
+      );
+    });
+    expect(result.current.muted).toBe(false);
+  });
+
   it("plays the server-resolved YouTube video id", async () => {
     resolveTrack.mockResolvedValue("5NV6Rdv1a3I");
     const room = createRoomDetails();
@@ -362,6 +409,60 @@ describe("useRoomSyncController", () => {
         30_000,
       );
     });
+  });
+
+  it("attempts automatic playback even without prior browser activation", async () => {
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { hasBeenActive: false },
+    });
+    const room = createRoomDetails();
+
+    renderHook(() =>
+      useRoomSyncController({
+        activeRoom: room,
+        roomId: room.room._id,
+        resolvedPlayback: resolveRoomPlayback(room, 40_000),
+        provider: makeProvider("spotify"),
+        ready: true,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(syncTrack).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "track-1" }),
+        30_000,
+      );
+    });
+  });
+
+  it("does not use mute as a fallback start control", async () => {
+    const room = createRoomDetails();
+    mockSnapshot = {
+      durationMs: 180_000,
+      paused: true,
+      positionMs: 30_000,
+      trackKey: "track-1",
+    };
+    const { result } = renderHook(() =>
+      useRoomSyncController({
+        activeRoom: room,
+        roomId: room.room._id,
+        resolvedPlayback: resolveRoomPlayback(room, 40_000),
+        provider: makeProvider("spotify"),
+        ready: true,
+      }),
+    );
+
+    await waitFor(() => expect(syncTrack).toHaveBeenCalled());
+    syncTrack.mockClear();
+    togglePlay.mockClear();
+
+    act(() => result.current.toggleMute());
+
+    expect(result.current.muted).toBe(true);
+    expect(syncTrack).not.toHaveBeenCalled();
+    expect(togglePlay).not.toHaveBeenCalled();
   });
 
   it("flags autoplay-blocked when play() is refused, then resumes from a gesture", async () => {

@@ -8,7 +8,7 @@ import { RoomQueue } from "./room-queue";
 export function RoomPlayerPanel() {
   const {
     activeRoom,
-    closeRoom,
+    leaveRoom,
     repairSync,
     resolvedPlayback,
     skipRoom,
@@ -26,7 +26,7 @@ export function RoomPlayerPanel() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-            Listening Room
+            Room
           </p>
           <RoomLink
             roomId={activeRoom.room._id}
@@ -57,8 +57,8 @@ export function RoomPlayerPanel() {
         <Button variant="ghost" size="sm" onClick={repairSync}>
           Sync to room
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => void closeRoom()}>
-          Stop listening
+        <Button variant="ghost" size="sm" onClick={() => void leaveRoom()}>
+          Leave room
         </Button>
       </div>
 

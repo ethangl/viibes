@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomsContext } from "@/features/rooms/runtime/rooms-context";
+import type { RoomId } from "@/features/rooms/client/room-types";
 import type { SearchResults } from "@/features/catalog/types";
 import { SearchProvider } from "./search-provider";
 import { Search } from "./search";
@@ -120,13 +121,14 @@ function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
     },
     activeRoomLoading: false,
     clearQueue: vi.fn().mockResolvedValue(undefined),
-    closeRoom: vi.fn().mockResolvedValue(undefined),
+    roomId: "room-1" as RoomId,
     createRoom: vi.fn().mockResolvedValue("room-1" as never),
     enqueueTrack: vi.fn().mockResolvedValue(undefined),
     enqueueTracks: vi.fn().mockResolvedValue(undefined),
     followRoom: vi.fn().mockResolvedValue(undefined),
     moveQueueItem: vi.fn().mockResolvedValue(undefined),
-    openRoom: vi.fn().mockResolvedValue(undefined),
+    joinRoom: vi.fn().mockResolvedValue(undefined),
+    leaveRoom: vi.fn().mockResolvedValue(undefined),
     playbackConnection: {
       providerId: "youtube",
       status: "idle",
@@ -134,7 +136,9 @@ function createRoomsValue(overrides: Partial<RoomsValue> = {}): RoomsValue {
       connect: vi.fn().mockResolvedValue(undefined),
     },
     autoplayBlocked: false,
+    muted: false,
     startPlayback: vi.fn(),
+    toggleMute: vi.fn(),
     removeQueueItem: vi.fn().mockResolvedValue(undefined),
     repairSync: vi.fn(),
     resolvedPlayback: null,

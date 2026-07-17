@@ -12,6 +12,7 @@ import type {
 import type { ResolvedRoomPlayback } from "./room-sync";
 
 export interface RoomsContextValue {
+  roomId: RoomId | null;
   activeRoom: RoomDetails | null;
   activeRoomLoading: boolean;
   resolvedPlayback: ResolvedRoomPlayback | null;
@@ -24,13 +25,17 @@ export interface RoomsContextValue {
   autoplayBlocked: boolean;
   /** Start playback from a user gesture (clears `autoplayBlocked`). */
   startPlayback: () => void;
+  /** Whether this browser's room audio is muted. */
+  muted: boolean;
+  /** Mute or unmute only this browser without changing the room timeline. */
+  toggleMute: () => void;
   createRoom: (input: {
     name: string;
     description?: string;
   }) => Promise<RoomId | null>;
   followRoom: (roomId: RoomId) => Promise<void>;
-  openRoom: (roomId: RoomId) => Promise<void>;
-  closeRoom: () => Promise<void>;
+  joinRoom: (roomId: RoomId) => Promise<void>;
+  leaveRoom: () => Promise<void>;
   unfollowRoom: (roomId: RoomId) => Promise<void>;
   enqueueTrack: (track: Track, roomId?: RoomId | null) => Promise<void>;
   enqueueTracks: (

@@ -21,6 +21,10 @@ interface RoomSyncController {
   repairSync: () => void;
   requestSync: () => void;
   syncState: RoomSyncState;
+  /** Whether this browser's room audio is muted. */
+  muted: boolean;
+  /** Toggle local audio without changing room membership or the room clock. */
+  toggleMute: () => void;
   /**
    * Playback is ready but the browser blocked it pending a user gesture (the
    * autoplay policy — e.g. on a page reload before any interaction). The UI
@@ -29,15 +33,6 @@ interface RoomSyncController {
   autoplayBlocked: boolean;
   /** Start playback from a user gesture (clears {@link RoomSyncController.autoplayBlocked}). */
   startPlayback: () => void;
-}
-
-/** True once the user has interacted with the page (autoplay is then allowed). */
-function hasUserActivation(): boolean {
-  if (typeof navigator === "undefined") return true;
-  const activation = navigator.userActivation;
-  // Browsers without the API (older Safari) — let the play attempt itself decide.
-  if (!activation) return true;
-  return activation.hasBeenActive;
 }
 
 /** Whether an error is the browser refusing to play without a user gesture. */
@@ -74,6 +69,7 @@ export function useRoomSyncController({
   const resolveTrack = useAction(api.playback.resolveTrack);
   const [syncNonce, setSyncNonce] = useState(0);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [resolution, setResolution] = useState<TrackResolution | null>(null);
   const lastRequestedSyncKeyRef = useRef<string | null>(null);
   const previousRoomIdRef = useRef<string | null>(roomId);
@@ -164,12 +160,14 @@ export function useRoomSyncController({
   }, []);
 
   useEffect(() => {
-    if (
-      previousRoomIdRef.current &&
-      !roomId &&
-      !localPaused
-    ) {
+    const previousRoomId = previousRoomIdRef.current;
+
+    if (previousRoomId && !roomId && !localPaused) {
       void togglePlay();
+    }
+
+    if (previousRoomId !== roomId) {
+      setMuted(false);
     }
 
     previousRoomIdRef.current = roomId;
@@ -189,14 +187,6 @@ export function useRoomSyncController({
 
     const roomTrack = toRoomTrack(currentQueueItem);
     if (!roomTrack) {
-      return;
-    }
-
-    // The autoplay policy blocks play() until the user interacts with the page
-    // (e.g. on a reload before any click). Surface a gesture prompt rather than
-    // letting the play attempt fail in the console.
-    if (!hasUserActivation()) {
-      setAutoplayBlocked(true);
       return;
     }
 
@@ -225,26 +215,31 @@ export function useRoomSyncController({
     syncTrack,
   ]);
 
+  const syncKey =
+    activeRoomId && currentQueueItemId && resolvedTrackId
+      ? [
+          activeRoomId,
+          currentQueueItemId,
+          resolvedTrackId,
+          startedAt ?? "none",
+          startOffsetMs,
+          syncNonce,
+        ].join(":")
+      : null;
+
   useEffect(() => {
     if (
       !activeRoomId ||
       !currentQueueItemId ||
       roomPaused ||
+      muted ||
       !ready ||
       resolvedStatus !== "ready" ||
-      resolvedTrackId === null
+      resolvedTrackId === null ||
+      !syncKey
     ) {
       return;
     }
-
-    const syncKey = [
-      activeRoomId,
-      currentQueueItemId,
-      resolvedTrackId,
-      startedAt ?? "none",
-      startOffsetMs,
-      syncNonce,
-    ].join(":");
 
     if (lastRequestedSyncKeyRef.current === syncKey) {
       return;
@@ -255,6 +250,7 @@ export function useRoomSyncController({
   }, [
     activeRoomId,
     currentQueueItemId,
+    muted,
     ready,
     resolvedStatus,
     resolvedTrackId,
@@ -262,6 +258,7 @@ export function useRoomSyncController({
     runSyncToRoom,
     startOffsetMs,
     startedAt,
+    syncKey,
     syncNonce,
   ]);
 
@@ -278,7 +275,7 @@ export function useRoomSyncController({
       return;
     }
 
-    // Resume only when the local player is already on the room's current track.
+    // Pause only when the local player is already on the room's current track.
     // Compare against the *resolved* provider key, not the queue item's origin
     // trackId — cross-provider resolutions differ.
     if (localTrackKey !== resolvedTrackId) {
@@ -297,17 +294,56 @@ export function useRoomSyncController({
     togglePlay,
   ]);
 
+  const toggleMute = useCallback(() => {
+    if (!activeRoomId || !currentQueueItem || roomPaused || !ready) {
+      return;
+    }
+
+    if (muted) {
+      setMuted(false);
+      // Unmuting is gesture-driven. Mark this exact room position as requested
+      // before starting it directly so the sync effect cannot double-play.
+      lastRequestedSyncKeyRef.current = syncKey;
+      void runSyncToRoom();
+      return;
+    }
+
+    setMuted(true);
+    if (!localPaused) {
+      void togglePlay();
+    }
+  }, [
+    activeRoomId,
+    currentQueueItem,
+    localPaused,
+    muted,
+    ready,
+    roomPaused,
+    runSyncToRoom,
+    syncKey,
+    togglePlay,
+  ]);
+
   return useMemo(
     () => ({
       repairSync: () => requestSync(),
       requestSync,
       syncState,
       autoplayBlocked,
+      muted,
       // Called from a click, so the play() runs inside a user gesture and the
       // autoplay policy allows it. The sync effect already recorded this track's
       // key, so it won't double-fire.
       startPlayback: () => void runSyncToRoom(),
+      toggleMute,
     }),
-    [autoplayBlocked, requestSync, runSyncToRoom, syncState],
+    [
+      autoplayBlocked,
+      muted,
+      requestSync,
+      runSyncToRoom,
+      syncState,
+      toggleMute,
+    ],
   );
 }
