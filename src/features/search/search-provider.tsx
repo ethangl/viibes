@@ -1,6 +1,7 @@
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -41,6 +42,12 @@ interface CatalogArtist {
   image: string | null;
 }
 
+interface CatalogSearchPage {
+  readonly tracks: readonly CatalogTrack[];
+  readonly artists: readonly CatalogArtist[];
+  nextIndex: number | null;
+}
+
 /** Map a catalog result onto the track shape the queue/UI consume. */
 function toTrack(song: CatalogTrack): Track {
   return {
@@ -70,12 +77,16 @@ function toArtist(artist: CatalogArtist): Artist {
 type SearchState = {
   error: string | null;
   loading: boolean;
+  loadingMore: boolean;
+  nextIndex: number | null;
   results: SearchResults;
 };
 
 const IDLE_SEARCH_STATE: SearchState = {
   error: null,
   loading: false,
+  loadingMore: false,
+  nextIndex: null,
   results: EMPTY_RESULTS,
 };
 
@@ -86,6 +97,9 @@ interface SearchContextValue {
   setQuery: (query: string) => void;
   results: SearchResults;
   loading: boolean;
+  loadingMore: boolean;
+  hasMore: boolean;
+  loadMore: () => void;
   error: string | null;
 }
 
@@ -97,6 +111,28 @@ export function useSearch() {
   return ctx;
 }
 
+function appendUniqueById<T extends { id: string }>(
+  current: T[],
+  next: T[],
+): T[] {
+  const seen = new Set(current.map((item) => item.id));
+  return [
+    ...current,
+    ...next.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    }),
+  ];
+}
+
+function toSearchResults(page: CatalogSearchPage): SearchResults {
+  return {
+    tracks: page.tracks.map(toTrack),
+    artists: page.artists.map(toArtist),
+  };
+}
+
 export function SearchProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const searchCatalog = useAction(api.playback.searchCatalog);
@@ -105,9 +141,12 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [searchState, setSearchState] = useState(IDLE_SEARCH_STATE);
   const debouncedQuery = useDebounce(query, 300);
   const lastLocationKeyRef = useRef(location.key);
+  const activeQueryRef = useRef("");
+  const loadMoreRequestRef = useRef<symbol | null>(null);
   const trimmedQuery = query.trim();
   const canSearch =
     trimmedQuery !== "" && debouncedQuery.trim() === trimmedQuery;
+  activeQueryRef.current = canSearch ? trimmedQuery : "";
 
   useEffect(() => {
     if (lastLocationKeyRef.current === location.key) {
@@ -115,6 +154,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     }
 
     lastLocationKeyRef.current = location.key;
+    loadMoreRequestRef.current = null;
     window.scrollTo(0, 0);
     setQuery("");
     setSearchState(IDLE_SEARCH_STATE);
@@ -122,19 +162,23 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!canSearch) {
+      loadMoreRequestRef.current = null;
       setSearchState(IDLE_SEARCH_STATE);
       return;
     }
 
     let cancelled = false;
+    loadMoreRequestRef.current = null;
 
     setSearchState({
       error: null,
       loading: true,
+      loadingMore: false,
+      nextIndex: null,
       results: EMPTY_RESULTS,
     });
 
-    void searchCatalog({ query: trimmedQuery })
+    void searchCatalog({ query: trimmedQuery, index: 0 })
       .then((nextResults) => {
         if (cancelled) {
           return;
@@ -143,10 +187,9 @@ export function SearchProvider({ children }: { children: ReactNode }) {
         setSearchState({
           error: null,
           loading: false,
-          results: {
-            tracks: nextResults.tracks.map(toTrack),
-            artists: nextResults.artists.map(toArtist),
-          },
+          loadingMore: false,
+          nextIndex: nextResults.nextIndex,
+          results: toSearchResults(nextResults),
         });
       })
       .catch((nextError) => {
@@ -160,6 +203,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
               ? nextError.message
               : "Could not search Deezer right now.",
           loading: false,
+          loadingMore: false,
+          nextIndex: null,
           results: EMPTY_RESULTS,
         });
       });
@@ -169,17 +214,88 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     };
   }, [canSearch, searchCatalog, trimmedQuery]);
 
+  const loadMore = useCallback(() => {
+    if (
+      !canSearch ||
+      searchState.nextIndex === null ||
+      loadMoreRequestRef.current !== null
+    ) {
+      return;
+    }
+
+    const requestId = Symbol("search-load-more");
+    const requestedQuery = trimmedQuery;
+    const requestedIndex = searchState.nextIndex;
+    loadMoreRequestRef.current = requestId;
+
+    setSearchState((current) => ({
+      ...current,
+      error: null,
+      loadingMore: true,
+    }));
+
+    void searchCatalog({ query: requestedQuery, index: requestedIndex })
+      .then((nextPage) => {
+        if (
+          loadMoreRequestRef.current !== requestId ||
+          activeQueryRef.current !== requestedQuery
+        ) {
+          return;
+        }
+
+        loadMoreRequestRef.current = null;
+        const nextResults = toSearchResults(nextPage);
+        setSearchState((current) => ({
+          ...current,
+          error: null,
+          loadingMore: false,
+          nextIndex: nextPage.nextIndex,
+          results: {
+            tracks: appendUniqueById(
+              current.results.tracks,
+              nextResults.tracks,
+            ),
+            artists: appendUniqueById(
+              current.results.artists,
+              nextResults.artists,
+            ),
+          },
+        }));
+      })
+      .catch((nextError) => {
+        if (
+          loadMoreRequestRef.current !== requestId ||
+          activeQueryRef.current !== requestedQuery
+        ) {
+          return;
+        }
+
+        loadMoreRequestRef.current = null;
+        setSearchState((current) => ({
+          ...current,
+          error:
+            nextError instanceof Error
+              ? nextError.message
+              : "Could not load more Deezer results.",
+          loadingMore: false,
+        }));
+      });
+  }, [canSearch, searchCatalog, searchState.nextIndex, trimmedQuery]);
+
   const value = useMemo(
     () => ({
       open,
       error: canSearch ? searchState.error : null,
+      hasMore: canSearch && searchState.nextIndex !== null,
+      loadMore,
       loading: canSearch ? searchState.loading : false,
+      loadingMore: canSearch ? searchState.loadingMore : false,
       query,
       results: canSearch ? searchState.results : EMPTY_RESULTS,
       setOpen,
       setQuery,
     }),
-    [canSearch, open, query, searchState],
+    [canSearch, loadMore, open, query, searchState],
   );
 
   return (

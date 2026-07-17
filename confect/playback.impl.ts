@@ -213,13 +213,13 @@ const searchCatalog = FunctionImpl.make(
   api,
   "playback",
   "searchCatalog",
-  ({ query }) =>
+  ({ query, index }) =>
     Effect.gen(function* () {
       const ctx = yield* ActionCtx;
       yield* Effect.tryPromise(() => requireIdentity(ctx));
       const trimmed = query.trim();
-      if (!trimmed) return { tracks: [], artists: [] };
-      return yield* searchDeezerCatalog(trimmed);
+      if (!trimmed) return { tracks: [], artists: [], nextIndex: null };
+      return yield* searchDeezerCatalog({ query: trimmed, index: index ?? 0 });
     }).pipe(Effect.orDie),
 );
 

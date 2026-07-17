@@ -67,7 +67,6 @@ interface DeezerTrackResource {
   title_short?: string;
   isrc?: string;
   duration?: number;
-  rank?: number;
   artist?: {
     name?: string;
   };
@@ -80,6 +79,12 @@ interface DeezerTrackResource {
 interface DeezerSearchResponse {
   data?: DeezerTrackResource[];
   error?: unknown;
+  next?: string;
+}
+
+export interface DeezerCatalogSearchRequest {
+  query: string;
+  index: number;
 }
 
 export interface DeezerCatalogTrack {
@@ -96,11 +101,13 @@ export interface DeezerCatalogTrack {
 export interface DeezerCatalogSearchResults {
   tracks: DeezerCatalogTrack[];
   artists: [];
+  nextIndex: number | null;
 }
 
 const EMPTY_SEARCH_RESULTS: DeezerCatalogSearchResults = {
   tracks: [],
   artists: [],
+  nextIndex: null,
 };
 
 function mapTrack(track: DeezerTrackResource): DeezerCatalogTrack | null {
@@ -123,8 +130,22 @@ function mapTrack(track: DeezerTrackResource): DeezerCatalogTrack | null {
   };
 }
 
-function popularityRank(track: DeezerTrackResource): number {
-  return Number.isFinite(track.rank) ? (track.rank ?? 0) : 0;
+function normalizeIndex(index: number): number {
+  return Number.isSafeInteger(index) ? Math.max(0, index) : 0;
+}
+
+function readNextIndex(next: string | undefined): number | null {
+  if (!next) return null;
+
+  try {
+    const rawIndex = new URL(next).searchParams.get("index");
+    if (rawIndex === null) return null;
+
+    const index = Number(rawIndex);
+    return Number.isSafeInteger(index) && index >= 0 ? index : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -133,12 +154,15 @@ function popularityRank(track: DeezerTrackResource): number {
  * usable when the provider is unavailable.
  */
 export function searchDeezerCatalog(
-  query: string,
+  request: DeezerCatalogSearchRequest,
   config: DeezerCatalogConfig = readDeezerCatalogConfig(),
 ): Effect.Effect<DeezerCatalogSearchResults> {
+  const index = normalizeIndex(request.index);
   const params = new URLSearchParams({
-    q: query,
+    q: request.query,
     limit: String(SEARCH_LIMIT),
+    index: String(index),
+    order: "RANKING",
   });
 
   return deezerRequest<DeezerSearchResponse>(
@@ -149,20 +173,21 @@ export function searchDeezerCatalog(
       if (body.error) return EMPTY_SEARCH_RESULTS;
 
       return {
-        tracks: [...(body.data ?? [])]
-          .sort(
-            (left, right) => popularityRank(right) - popularityRank(left),
-          )
-          .flatMap((track) => {
-            const mapped = mapTrack(track);
-            return mapped ? [mapped] : [];
-          }),
+        tracks: (body.data ?? []).flatMap((track) => {
+          const mapped = mapTrack(track);
+          return mapped ? [mapped] : [];
+        }),
         artists: [],
+        nextIndex: readNextIndex(body.next),
       };
     }),
     Effect.tapError((error) =>
       Effect.sync(() =>
-        console.error("[deezer-catalog] search failed", { query, error }),
+        console.error("[deezer-catalog] search failed", {
+          query: request.query,
+          index,
+          error,
+        }),
       ),
     ),
     Effect.catchAll(() => Effect.succeed(EMPTY_SEARCH_RESULTS)),

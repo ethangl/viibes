@@ -124,10 +124,14 @@ export const playback = GroupSpec.make("playback")
     // returns tracks only; artists remain empty until artist pages migrate.
     FunctionSpec.publicAction({
       name: "searchCatalog",
-      args: Schema.Struct({ query: Schema.String }),
+      args: Schema.Struct({
+        query: Schema.String,
+        index: Schema.optional(Schema.Number),
+      }),
       returns: Schema.Struct({
         tracks: Schema.Array(CatalogTrack),
         artists: Schema.Array(CatalogArtist),
+        nextIndex: Schema.NullOr(Schema.Number),
       }),
     }),
   )

@@ -36,12 +36,14 @@ describe("searchDeezerCatalog", () => {
             },
           },
         ],
+        next:
+          "https://api.deezer.com/search/track?q=harder+better&limit=25&order=RANKING&index=25",
       }),
     );
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "harder better",
+        { query: "harder better", index: 0 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
@@ -60,13 +62,14 @@ describe("searchDeezerCatalog", () => {
         },
       ],
       artists: [],
+      nextIndex: 25,
     });
     expect(fetchImpl).toHaveBeenCalledWith(
-      "https://api.deezer.com/search/track?q=harder+better&limit=25",
+      "https://api.deezer.com/search/track?q=harder+better&limit=25&index=0&order=RANKING",
     );
   });
 
-  it("ranks search results by descending Deezer popularity", async () => {
+  it("preserves Deezer's ranking across pages", async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse({
         data: [
@@ -75,22 +78,28 @@ describe("searchDeezerCatalog", () => {
           { id: 3, title: "No popularity" },
           { id: 4, title: "Least popular", rank: 100_000 },
         ],
+        next:
+          "https://api.deezer.com/search/track?q=ranked&limit=25&order=RANKING&index=50",
       }),
     );
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "ranked",
+        { query: "ranked", index: 25 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
 
     expect(results.tracks.map((track) => track.name)).toEqual([
-      "Most popular",
       "Middle",
-      "Least popular",
+      "Most popular",
       "No popularity",
+      "Least popular",
     ]);
+    expect(results.nextIndex).toBe(50);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://api.deezer.com/search/track?q=ranked&limit=25&index=25&order=RANKING",
+    );
   });
 
   it("drops malformed rows and defaults missing optional metadata", async () => {
@@ -109,7 +118,7 @@ describe("searchDeezerCatalog", () => {
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "unknown",
+        { query: "unknown", index: 0 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
@@ -135,12 +144,12 @@ describe("searchDeezerCatalog", () => {
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "anything",
+        { query: "anything", index: 0 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
 
-    expect(results).toEqual({ tracks: [], artists: [] });
+    expect(results).toEqual({ tracks: [], artists: [], nextIndex: null });
   });
 
   it("returns empty results on a non-ok response", async () => {
@@ -148,12 +157,12 @@ describe("searchDeezerCatalog", () => {
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "anything",
+        { query: "anything", index: 0 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
 
-    expect(results).toEqual({ tracks: [], artists: [] });
+    expect(results).toEqual({ tracks: [], artists: [], nextIndex: null });
   });
 
   it("returns empty results when the request throws", async () => {
@@ -163,11 +172,11 @@ describe("searchDeezerCatalog", () => {
 
     const results = await Effect.runPromise(
       searchDeezerCatalog(
-        "anything",
+        { query: "anything", index: 0 },
         configWith(fetchImpl as unknown as typeof fetch),
       ),
     );
 
-    expect(results).toEqual({ tracks: [], artists: [] });
+    expect(results).toEqual({ tracks: [], artists: [], nextIndex: null });
   });
 });

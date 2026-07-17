@@ -8,17 +8,19 @@ import { SearchProvider } from "./search-provider";
 import { Search } from "./search";
 
 type RoomsValue = NonNullable<React.ContextType<typeof RoomsContext>>;
+type SearchRequest = { query: string; index: number };
+type SearchPage = SearchResults & { nextIndex: number | null };
 
 const mockScrollTo = vi.fn();
 
 // The active search handler for the current render; each test supplies its own
 // catalog response.
-let searchHandler: (query: string) => Promise<{ tracks: unknown[] }> = () =>
-  Promise.resolve({ tracks: [] });
+let searchHandler: (request: SearchRequest) => Promise<SearchPage> = () =>
+  Promise.resolve({ tracks: [], artists: [], nextIndex: null });
 
 // Stable identity across renders — the real `useAction` is memoized, and the
 // SearchProvider effect depends on it; a fresh function each render would loop.
-const mockSearchAction = (args: { query: string }) => searchHandler(args.query);
+const mockSearchAction = (args: SearchRequest) => searchHandler(args);
 
 class MockResizeObserver {
   observe() {}
@@ -35,7 +37,7 @@ vi.mock("@/hooks/use-debounce", () => ({
 }));
 
 interface SearchOverrides {
-  searchResults?: (query: string) => Promise<SearchResults>;
+  searchResults?: (request: SearchRequest) => Promise<SearchPage>;
 }
 
 function renderSearch(
@@ -49,6 +51,7 @@ function renderSearch(
     vi.fn().mockResolvedValue({
       tracks: [],
       artists: [],
+      nextIndex: null,
     });
 
   searchHandler = searchResults;
@@ -213,6 +216,7 @@ describe("search", () => {
             },
           ],
           artists: [],
+          nextIndex: null,
         }),
       },
     });
@@ -224,6 +228,72 @@ describe("search", () => {
 
     expect(screen.getByText("Panopticon")).toBeInTheDocument();
     expect(screen.getByText("ISIS")).toBeInTheDocument();
+  });
+
+  it("loads the next page without reordering or duplicating tracks", async () => {
+    const firstTrack = {
+      id: "track-1",
+      sourceProvider: "deezer" as const,
+      name: "First result",
+      artist: "Artist one",
+      albumName: "Album one",
+      albumImage: null,
+      durationMs: 180000,
+    };
+    const secondTrack = {
+      id: "track-2",
+      sourceProvider: "deezer" as const,
+      name: "Second page result",
+      artist: "Artist two",
+      albumName: "Album two",
+      albumImage: null,
+      durationMs: 200000,
+    };
+    let resolveNextPage: ((page: SearchPage) => void) | undefined;
+    const searchResults = vi.fn((request: SearchRequest) => {
+      if (request.index === 0) {
+        return Promise.resolve({
+          tracks: [firstTrack],
+          artists: [],
+          nextIndex: 25,
+        });
+      }
+
+      return new Promise<SearchPage>((resolve) => {
+        resolveNextPage = resolve;
+      });
+    });
+
+    renderSearch({ search: { searchResults } });
+    await searchFor("ranked");
+
+    await waitFor(() => {
+      expect(screen.getByText("Load more")).toBeInTheDocument();
+    });
+    expect(searchResults).toHaveBeenCalledWith({ query: "ranked", index: 0 });
+
+    fireEvent.click(getCommandItem("Load more"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Loading more...")).toBeInTheDocument();
+    });
+    expect(screen.getByText("First result")).toBeInTheDocument();
+    expect(searchResults).toHaveBeenCalledWith({
+      query: "ranked",
+      index: 25,
+    });
+
+    resolveNextPage?.({
+      tracks: [firstTrack, secondTrack],
+      artists: [],
+      nextIndex: null,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Second page result")).toBeInTheDocument();
+    });
+    expect(screen.getAllByText("First result")).toHaveLength(1);
+    expect(screen.queryByText("Load more")).not.toBeInTheDocument();
   });
 
   it("queues a selected track from catalog search", async () => {
@@ -244,6 +314,7 @@ describe("search", () => {
           searchResults: vi.fn().mockResolvedValue({
             tracks: [track],
             artists: [],
+            nextIndex: null,
           }),
         },
       },
@@ -303,6 +374,7 @@ describe("search", () => {
               },
             ],
             artists: [],
+            nextIndex: null,
           }),
         },
       },
@@ -337,6 +409,7 @@ describe("search", () => {
           genres: ["sludge metal"],
         },
       ],
+      nextIndex: null,
     });
 
     searchHandler = searchResults;
