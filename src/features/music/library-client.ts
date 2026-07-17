@@ -122,6 +122,7 @@ function mapCatalogSong(song: CatalogSongResource): Track {
   const attributes = song.attributes ?? {};
   return {
     id: song.id,
+    sourceProvider: "apple",
     name: attributes.name ?? "(unknown)",
     artist: attributes.artistName ?? "",
     albumName: attributes.albumName ?? "",

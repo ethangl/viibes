@@ -14,6 +14,7 @@ import type {
   Artist,
   SearchResults,
   Track,
+  TrackSourceProvider,
 } from "@/features/catalog/types";
 import { useDebounce } from "@/hooks/use-debounce";
 import { api } from "@api";
@@ -25,6 +26,7 @@ const EMPTY_RESULTS: SearchResults = {
 
 interface CatalogTrack {
   id: string;
+  sourceProvider: TrackSourceProvider;
   name: string;
   artist: string;
   albumName: string;
@@ -43,6 +45,7 @@ interface CatalogArtist {
 function toTrack(song: CatalogTrack): Track {
   return {
     id: song.id,
+    sourceProvider: song.sourceProvider,
     name: song.name,
     artist: song.artist,
     albumName: song.albumName,

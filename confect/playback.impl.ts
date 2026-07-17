@@ -24,6 +24,7 @@ import {
 interface ResolutionInputsWire {
   isrc: string | null;
   trackId: string;
+  sourceProvider: "spotify" | "apple" | "deezer" | null;
   providerHints: ProviderHints;
 }
 
@@ -77,6 +78,7 @@ const queueItemResolutionInputs = FunctionImpl.make(
       return {
         isrc: item.value.isrc ?? null,
         trackId: item.value.trackId,
+        sourceProvider: item.value.sourceProvider ?? null,
         providerHints: item.value.providerHints ?? {},
       };
     }).pipe(Effect.orDie),
@@ -98,6 +100,7 @@ const cacheProviderHint = FunctionImpl.make(
       const nextHints: ProviderHints = {};
       if (prev?.spotify !== undefined) nextHints.spotify = prev.spotify;
       if (prev?.apple !== undefined) nextHints.apple = prev.apple;
+      if (prev?.deezer !== undefined) nextHints.deezer = prev.deezer;
       nextHints[provider] = providerTrackId;
       yield* writer
         .table("roomQueueItems")
@@ -123,6 +126,7 @@ const resolveTrack = FunctionImpl.make(
       const decision = chooseResolution(provider, {
         isrc: inputs.isrc,
         trackId: inputs.trackId,
+        sourceProvider: inputs.sourceProvider,
         hints: inputs.providerHints,
       });
 

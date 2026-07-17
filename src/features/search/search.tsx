@@ -39,14 +39,14 @@ export function Search() {
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Search Apple Music for songs..."
+          placeholder="Search Deezer for songs..."
         />
         <CommandList className="max-h-[60vh]">
           {loading && (
             <CommandGroup>
               <CommandItem disabled>
                 <Spinner />
-                Searching Apple Music...
+                Searching Deezer...
               </CommandItem>
             </CommandGroup>
           )}

@@ -12,9 +12,13 @@ export interface CanonicalTrack {
   isrc?: string;
 }
 
-/** A catalog track enriched with its album name, as the browse/search UI shows. */
+/** Provider that supplied a catalog track before it enters the room queue. */
+export type TrackSourceProvider = "spotify" | "apple" | "deezer";
+
+/** A catalog track enriched with its source and album name for browse/search. */
 export interface Track extends CanonicalTrack {
   albumName: string;
+  sourceProvider: TrackSourceProvider;
 }
 
 export interface Artist {

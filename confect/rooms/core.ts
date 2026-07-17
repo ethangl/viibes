@@ -11,6 +11,7 @@ import {
   resolveRoomPlaybackState,
 } from "../../shared/rooms-state";
 import { DatabaseReader, DatabaseWriter } from "../_generated/services";
+import type { TrackSourceProvider } from "../schemas";
 import { RoomActivityEvents } from "../tables/RoomActivityEvents";
 import { RoomMemberships } from "../tables/RoomMemberships";
 import { RoomPlaybackStates } from "../tables/RoomPlaybackStates";
@@ -634,6 +635,7 @@ type RoomActivityTrackInput = {
 };
 type NormalizedTrack = {
   trackId: string;
+  sourceProvider?: TrackSourceProvider;
   isrc?: string;
   trackName: string;
   trackArtists: string[];
@@ -658,6 +660,7 @@ function slugifyRoomName(value: string) {
 
 const normalizeQueuedTrack = (input: {
   trackId: string;
+  sourceProvider?: TrackSourceProvider | undefined;
   isrc?: string | undefined;
   trackName: string;
   trackArtists: string[];
@@ -684,6 +687,9 @@ const normalizeQueuedTrack = (input: {
       trackArtists: input.trackArtists,
       trackDurationMs: input.trackDurationMs,
       trackId,
+      ...(input.sourceProvider
+        ? { sourceProvider: input.sourceProvider }
+        : {}),
       // Conditional so the field is absent (not `undefined`) when missing —
       // required under exactOptionalPropertyTypes.
       ...(isrc ? { isrc } : {}),
@@ -879,6 +885,12 @@ const insertQueuedTracks = (
         roomId,
         position: startPosition + index,
         trackId: track.trackId,
+        ...(track.sourceProvider
+          ? {
+              sourceProvider: track.sourceProvider,
+              providerHints: { [track.sourceProvider]: track.trackId },
+            }
+          : {}),
         ...(track.isrc ? { isrc: track.isrc } : {}),
         trackName: track.trackName,
         trackArtists: track.trackArtists,
@@ -1200,6 +1212,7 @@ export const enqueueTrack = (
   args: {
     roomId: Id<"rooms">;
     trackId: string;
+    sourceProvider?: TrackSourceProvider | undefined;
     isrc?: string | undefined;
     trackName: string;
     trackArtists: string[];
@@ -1256,6 +1269,7 @@ export const enqueueTracks = (
     roomId: Id<"rooms">;
     tracks: ReadonlyArray<{
       trackId: string;
+      sourceProvider?: TrackSourceProvider | undefined;
       isrc?: string | undefined;
       trackName: string;
       trackArtists: string[];

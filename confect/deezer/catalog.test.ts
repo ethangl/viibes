@@ -50,6 +50,7 @@ describe("searchDeezerCatalog", () => {
       tracks: [
         {
           id: "3135556",
+          sourceProvider: "deezer",
           name: "Harder, Better, Faster, Stronger",
           artist: "Daft Punk",
           albumName: "Discovery",
@@ -89,6 +90,7 @@ describe("searchDeezerCatalog", () => {
     expect(results.tracks).toEqual([
       {
         id: "42",
+        sourceProvider: "deezer",
         name: "Unknown album track",
         artist: "",
         albumName: "",

@@ -20,9 +20,10 @@ function getRequiredRoomId(roomId: RoomId | null | undefined) {
   return null;
 }
 
-function toQueuedTrack(track: Track) {
+export function toQueuedTrackInput(track: Track) {
   return {
     trackId: track.id,
+    sourceProvider: track.sourceProvider,
     isrc: track.isrc ?? undefined,
     trackName: track.name,
     trackArtists: [track.artist],
@@ -102,7 +103,7 @@ export function useRoomActions({
       try {
         await enqueueTrackMutation({
           roomId: targetRoomId,
-          ...toQueuedTrack(track),
+          ...toQueuedTrackInput(track),
         });
       } catch (error) {
         reportRoomError(error);
@@ -126,7 +127,7 @@ export function useRoomActions({
       try {
         await enqueueTracksMutation({
           roomId: targetRoomId,
-          tracks: tracks.map(toQueuedTrack),
+          tracks: tracks.map(toQueuedTrackInput),
         });
       } catch (error) {
         reportRoomError(error);

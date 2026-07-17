@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { chooseResolution } from "./resolution";
 
 describe("chooseResolution", () => {
-  const base = { isrc: "USRC17607839", trackId: "spotify-track-1", hints: {} };
+  const base = {
+    isrc: "USRC17607839",
+    trackId: "spotify-track-1",
+    sourceProvider: "spotify" as const,
+    hints: {},
+  };
 
   it("resolves Spotify to the origin trackId without a fetch", () => {
     expect(chooseResolution("spotify", base)).toEqual({
@@ -17,6 +22,33 @@ describe("chooseResolution", () => {
       kind: "needsAppleFetch",
       isrc: "USRC17607839",
     });
+  });
+
+  it("does not mistake a Deezer source id for a Spotify id", () => {
+    expect(
+      chooseResolution("spotify", {
+        ...base,
+        trackId: "3135556",
+        sourceProvider: "deezer",
+        hints: { deezer: "3135556" },
+      }),
+    ).toEqual({ kind: "unavailable" });
+  });
+
+  it("resolves an Apple source id without an ISRC lookup", () => {
+    expect(
+      chooseResolution("apple", {
+        ...base,
+        trackId: "apple-song-1",
+        sourceProvider: "apple",
+      }),
+    ).toEqual({ kind: "resolved", providerTrackId: "apple-song-1" });
+  });
+
+  it("keeps legacy source-less rows resolvable through ISRC", () => {
+    expect(
+      chooseResolution("apple", { ...base, sourceProvider: null }),
+    ).toEqual({ kind: "needsAppleFetch", isrc: "USRC17607839" });
   });
 
   it("reports Apple unavailable when there is no ISRC to look up", () => {

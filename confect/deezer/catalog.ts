@@ -83,6 +83,7 @@ interface DeezerSearchResponse {
 
 export interface DeezerCatalogTrack {
   id: string;
+  sourceProvider: "deezer";
   name: string;
   artist: string;
   albumName: string;
@@ -109,6 +110,7 @@ function mapTrack(track: DeezerTrackResource): DeezerCatalogTrack | null {
 
   return {
     id: String(track.id),
+    sourceProvider: "deezer",
     name: track.title ?? track.title_short ?? "(unknown)",
     artist: track.artist?.name ?? "",
     albumName: track.album?.title ?? "",

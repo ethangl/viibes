@@ -137,6 +137,7 @@ describe("searchAppleCatalog", () => {
       tracks: [
         {
           id: "apple-song-1",
+          sourceProvider: "apple",
           name: "Get Lucky",
           artist: "Daft Punk",
           albumName: "Random Access Memories",
@@ -271,6 +272,7 @@ describe("getAppleArtist", () => {
       topSongs: [
         {
           id: "apple-song-1",
+          sourceProvider: "apple",
           name: "Get Lucky",
           artist: "Daft Punk",
           albumName: "Random Access Memories",
@@ -398,6 +400,7 @@ describe("getAppleAlbum", () => {
       tracks: [
         {
           id: "apple-song-1",
+          sourceProvider: "apple",
           name: "Get Lucky",
           artist: "Daft Punk",
           albumName: "Random Access Memories",

@@ -2,6 +2,8 @@ import { GenericId } from "@confect/core";
 import { FunctionSpec, GroupSpec } from "@confect/core";
 import { Schema } from "effect";
 
+import { TrackSourceProvider } from "./schemas";
+
 const QueueItemId = GenericId.GenericId("roomQueueItems");
 
 /** The two providers we can resolve a canonical track into today. */
@@ -9,6 +11,7 @@ export const PlaybackProvider = Schema.Literal("spotify", "apple");
 
 const ProviderHints = Schema.Struct({
   apple: Schema.optional(Schema.NullOr(Schema.String)),
+  deezer: Schema.optional(Schema.NullOr(Schema.String)),
   spotify: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
@@ -16,12 +19,14 @@ const ProviderHints = Schema.Struct({
 const QueueItemResolutionInputs = Schema.Struct({
   isrc: Schema.NullOr(Schema.String),
   trackId: Schema.String,
+  sourceProvider: Schema.NullOr(TrackSourceProvider),
   providerHints: ProviderHints,
 });
 
 /** A provider-neutral catalog track, shaped so the client can enqueue it as-is. */
 const CatalogTrack = Schema.Struct({
   id: Schema.String,
+  sourceProvider: TrackSourceProvider,
   name: Schema.String,
   artist: Schema.String,
   albumName: Schema.String,

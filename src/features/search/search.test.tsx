@@ -166,7 +166,7 @@ function LocationDisplay() {
 }
 
 function getSearchInput() {
-  return screen.getByPlaceholderText("Search Apple Music for songs...");
+  return screen.getByPlaceholderText("Search Deezer for songs...");
 }
 
 function getCommandItem(label: string) {
@@ -201,6 +201,7 @@ describe("search", () => {
           tracks: [
             {
               id: "track-1",
+              sourceProvider: "deezer",
               name: "Panopticon",
               artist: "ISIS",
               albumName: "Oceanic",
@@ -226,6 +227,7 @@ describe("search", () => {
   it("queues a selected track from catalog search", async () => {
     const track = {
       id: "track-1",
+      sourceProvider: "deezer" as const,
       name: "Panopticon",
       artist: "ISIS",
       albumName: "Oceanic",
@@ -259,7 +261,7 @@ describe("search", () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByPlaceholderText("Search Apple Music for songs..."),
+        screen.queryByPlaceholderText("Search Deezer for songs..."),
       ).not.toBeInTheDocument();
     });
   });
@@ -269,14 +271,14 @@ describe("search", () => {
       search: {
         searchResults: vi
           .fn()
-          .mockRejectedValue(new Error("Could not search Spotify right now.")),
+          .mockRejectedValue(new Error("Could not search Deezer right now.")),
       },
     });
     await searchFor("isis");
 
     await waitFor(() => {
       expect(
-        screen.getByText("Could not search Spotify right now."),
+        screen.getByText("Could not search Deezer right now."),
       ).toBeInTheDocument();
     });
   });
@@ -289,6 +291,7 @@ describe("search", () => {
             tracks: [
               {
                 id: "track-1",
+                sourceProvider: "deezer",
                 name: "Panopticon",
                 artist: "ISIS",
                 albumName: "Oceanic",

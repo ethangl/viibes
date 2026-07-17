@@ -12,6 +12,7 @@ const playlists = [
 const recentTracks: Track[] = [
   {
     id: "100",
+    sourceProvider: "apple",
     name: "Get Lucky",
     artist: "Daft Punk",
     albumName: "Random Access Memories",
